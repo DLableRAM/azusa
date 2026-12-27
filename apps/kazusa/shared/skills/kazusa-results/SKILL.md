@@ -226,6 +226,15 @@ You cancelled your friend request to {who}.
 
 That chat isn't open to join, so this did not run.
 
+## chat-leave
+
+Leave this group? You can't come back unless someone adds you. Call again to
+confirm.
+
+## chat-leave-open
+
+Leave this group? Call again to confirm.
+
 ## chat-join-first
 
 You aren't in that group, so this did not run. It's open to anyone: join it with
