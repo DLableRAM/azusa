@@ -24,7 +24,7 @@ import { useSources } from "@/lib/source/provider";
 import { openUpdateSaveDialog } from "@/lib/state/ui-store";
 import { skipUpdate, useSkippedUpdateVersion } from "@/lib/update/skipped";
 import type { UpdateChannel, UpdateTarget } from "@/lib/update/update";
-import { Button } from "@/ui/button";
+import { Button, buttonClass } from "@/ui/button";
 import { Note } from "@/ui/note";
 import { ProgressBar } from "@/ui/progress";
 import {
@@ -126,11 +126,13 @@ function VersionRow({
 
 function TargetAction({
   target,
+  hostUrl,
   primary,
   disabled,
   onUpdate,
 }: {
   target: UpdateTarget;
+  hostUrl?: string | null;
   primary: boolean;
   disabled: boolean;
   onUpdate: () => void;
@@ -165,6 +167,19 @@ function TargetAction({
       >
         {t("getInstaller")}
         <ArrowUpRightIcon aria-hidden className="size-3" />
+      </a>
+    );
+  }
+  if (hostUrl) {
+    return (
+      <a
+        href={hostUrl}
+        target="_blank"
+        rel="noreferrer"
+        className={buttonClass({ size: "sm", tone: "primary" })}
+      >
+        {t("update")}
+        <ArrowUpRightIcon aria-hidden />
       </a>
     );
   }
@@ -528,6 +543,7 @@ function KazusaVersion() {
                       ) : null}
                       <TargetAction
                         target={release}
+                        hostUrl={status.updateUrl}
                         primary
                         disabled={busy}
                         onUpdate={() => void handleUpdate("release")}
@@ -536,44 +552,47 @@ function KazusaVersion() {
                   ) : null
                 }
               />
-              <VersionRow
-                label={t("kazusa.development")}
-                version={development?.version ?? null}
-                details={
-                  development ? (
-                    <>
-                      <Dot />
-                      <span>
-                        <Ago date={development.date} />
-                      </span>
-                      {newChanges ? (
-                        <>
-                          <Dot />
-                          <span>{newChanges}</span>
-                        </>
-                      ) : null}
-                    </>
-                  ) : null
-                }
-                note={
-                  development?.installable === false
-                    ? t("kazusa.devNotInstallableNote")
-                    : t("kazusa.devInstallableNote")
-                }
-                action={
-                  development &&
-                  (development.installable ||
-                    development.status === "current" ||
-                    development.status === "older") ? (
-                    <TargetAction
-                      target={development}
-                      primary={false}
-                      disabled={busy}
-                      onUpdate={() => void handleUpdate("development")}
-                    />
-                  ) : null
-                }
-              />
+              {/* A host only offers releases. */}
+              {status.updateUrl ? null : (
+                <VersionRow
+                  label={t("kazusa.development")}
+                  version={development?.version ?? null}
+                  details={
+                    development ? (
+                      <>
+                        <Dot />
+                        <span>
+                          <Ago date={development.date} />
+                        </span>
+                        {newChanges ? (
+                          <>
+                            <Dot />
+                            <span>{newChanges}</span>
+                          </>
+                        ) : null}
+                      </>
+                    ) : null
+                  }
+                  note={
+                    development?.installable === false
+                      ? t("kazusa.devNotInstallableNote")
+                      : t("kazusa.devInstallableNote")
+                  }
+                  action={
+                    development &&
+                    (development.installable ||
+                      development.status === "current" ||
+                      development.status === "older") ? (
+                      <TargetAction
+                        target={development}
+                        primary={false}
+                        disabled={busy}
+                        onUpdate={() => void handleUpdate("development")}
+                      />
+                    ) : null
+                  }
+                />
+              )}
             </>
           )}
         </SettingsGroup>

@@ -44,6 +44,8 @@ export const UpdateStatusSchema = z.object({
   blocked: z.string().nullable(),
   /** Machine code for `blocked`, for translating known reasons. */
   blockedCode: z.string().nullable().optional(),
+  /** Where this copy's host updates it, instead of here. */
+  updateUrl: z.string().nullable().optional(),
   /** The last update, if it didn't finish. */
   failed: z.object({ version: z.string(), error: z.string() }).nullable(),
   /** Why GitHub couldn't be checked. */

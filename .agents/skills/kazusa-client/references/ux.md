@@ -566,7 +566,9 @@ shows how much of each is used, above what the LLM calls cost.
 
 Mobile keeps Activities in More and omits app-update alert rows and dots. A
 release can be skipped in Updates; a version-specific cookie hides its alerts
-until a later release.
+until a later release. A container announces nothing, unless its host sets
+`KAZUSA_UPDATE_URL`: then it's told like any other copy, and Updates links to
+that page instead of installing.
 
 Reserved for later: storyteller ticker (salient journal kinds), next scheduled
 wakes, token/cost meter (Observer debug), notifications and mentions.

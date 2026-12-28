@@ -62,6 +62,7 @@ declare global {
 const mocks = vi.hoisted(() => ({
   machine: [] as MachineResource[],
   releaseStatus: "current",
+  updateUrl: null as string | null,
   newerKazusa: null as string | null,
   saveGeneral: vi.fn(),
   setPicture: vi.fn(),
@@ -480,6 +481,7 @@ vi.mock("@/hooks/use-update", () => ({
         installable: true,
       },
       blocked: null,
+      updateUrl: mocks.updateUrl,
       error: null,
     },
     error: undefined,
@@ -541,6 +543,7 @@ beforeAll(() => {
 beforeEach(() => {
   document.cookie = "kazusa-skipped-update=; Path=/; Max-Age=0";
   mocks.releaseStatus = "current";
+  mocks.updateUrl = null;
   mocks.newerKazusa = null;
   window.localStorage.clear();
   resetPreferences();
@@ -1258,4 +1261,15 @@ describe("skipping a release", () => {
       ),
     ).toBeDefined();
   });
+});
+
+it("sends a copy its host updates to the host's page", () => {
+  mocks.releaseStatus = "newer";
+  mocks.updateUrl = "https://host.example/worlds/1?change=update";
+  render(wrapSWR(createElement(UpdateSettings)));
+  const link = screen.getByRole("link", { name: "Update" });
+  expect(link.getAttribute("href")).toBe(mocks.updateUrl);
+  expect(link.getAttribute("target")).toBe("_blank");
+  expect(screen.queryByRole("button", { name: "Update" })).toBeNull();
+  expect(screen.queryByText("Development")).toBeNull();
 });

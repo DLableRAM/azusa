@@ -319,17 +319,30 @@ async function describeTarget(here, target) {
   };
 }
 
+/**
+ * The page where a container's host updates it, if they gave one. Only a web
+ * address is ever linked.
+ */
+function hostUpdateUrl(kind) {
+  const url = process.env.KAZUSA_UPDATE_URL?.trim() ?? "";
+  return kind === "container" && /^https?:\/\//i.test(url) && URL.canParse(url)
+    ? url
+    : null;
+}
+
 export async function check(root) {
   const kind = installKind(root);
   const here = current(root, kind);
   const failed = readOptional(updatePaths(root).failed);
-  const blocked = blockedInfo(here, kind);
+  const updateUrl = hostUpdateUrl(kind);
+  const blocked = updateUrl ? null : blockedInfo(here, kind);
   const status = {
     current: { version: here.version, branch: here.branch },
     release: null,
     development: null,
     blocked: blocked?.message ?? null,
     blockedCode: blocked?.code ?? null,
+    updateUrl,
     failed: failed ? JSON.parse(failed) : null,
     error: null,
   };
