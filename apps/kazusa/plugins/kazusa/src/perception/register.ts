@@ -374,6 +374,9 @@ export function registerPerception(
   api.on("model_call_started", (event, ctx) => {
     const agentId = brainOf(ctx.sessionKey ?? event.sessionKey);
     if (agentId) {
+      api.logger.info?.(
+        `[Kazusa timing] model call started agent=${agentId} session=${ctx.sessionKey ?? event.sessionKey}`,
+      );
       perception.modelCallStarted(agentId);
       inBackground(api, () => perception.thinking(agentId), warnPerception);
     }
