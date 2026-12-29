@@ -2466,23 +2466,20 @@ export class Messaging {
             voice ? "speaking" : medium,
             this.rates,
           );
-          // Generation time counts toward the typing interval, but does not
-          // change the configured character/word typing rate. Floor waits and
-          // face-to-face speech remain unchanged.
+          // Generation time counts toward the typing or speaking interval,
+          // without changing the configured character/word composing rate.
+          // Floor waits remain separate and are never shortened by this credit.
           const generationCreditBeforeMs = generationCreditMs;
           const generationCreditAppliedMs =
-            medium === "typing"
-              ? Math.min(composingDurationMs, generationCreditMs)
-              : 0;
+            Math.min(composingDurationMs, generationCreditMs);
           const ms = Math.max(
             0,
             composingDurationMs - generationCreditAppliedMs,
           );
-          if (medium === "typing")
-            generationCreditMs = Math.max(
-              0,
-              generationCreditMs - composingDurationMs,
-            );
+          generationCreditMs = Math.max(
+            0,
+            generationCreditMs - composingDurationMs,
+          );
           timing = {
             medium: voice ? "voice/speaking" : medium,
             intendedMs: composingDurationMs,
