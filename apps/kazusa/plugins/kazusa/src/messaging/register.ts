@@ -222,6 +222,7 @@ export function registerMessaging(
           | "judgeSpeech"
           | "speaking"
           | "readElsewhere"
+           | "takeGenerationTimeMs"
         >
       >;
     readonly broadcaster?: KazusaRealtimeBroadcaster;
@@ -463,6 +464,12 @@ export function registerMessaging(
         }
       : {}),
     rates: messagingConfig.rates,
+    ...(deps.perception.takeGenerationTimeMs
+      ? {
+          takeGenerationTimeMs: (agentId: string) =>
+            deps.perception.takeGenerationTimeMs?.(agentId) ?? 0,
+        }
+      : {}),
     ...(deps.perception.speaking
       ? {
           speaking: (agentId: string) =>

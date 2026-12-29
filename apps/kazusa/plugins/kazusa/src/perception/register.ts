@@ -373,13 +373,17 @@ export function registerPerception(
     api.logger.warn(`Perception: ${String(err)}`);
   api.on("model_call_started", (event, ctx) => {
     const agentId = brainOf(ctx.sessionKey ?? event.sessionKey);
-    if (agentId)
+    if (agentId) {
+      perception.modelCallStarted(agentId);
       inBackground(api, () => perception.thinking(agentId), warnPerception);
+    }
   });
   api.on("model_call_ended", (event, ctx) => {
     const agentId = brainOf(ctx.sessionKey ?? event.sessionKey);
-    if (agentId && event.outcome === "completed")
+    if (agentId && event.outcome === "completed") {
+      perception.modelCallEnded(agentId);
       inBackground(api, () => perception.thought(agentId), warnPerception);
+    }
   });
 
   /**
@@ -477,6 +481,9 @@ export function registerPerception(
         }
       } else {
         endBrainRun(event.runId);
+        // No send consumed the completed calls' timing: don't carry it into a
+        // later turn. A send within this run consumes it before agent_end.
+        perception.clearGenerationTime(owner.agentId);
         try {
           await perception.ended(
             owner.agentId,

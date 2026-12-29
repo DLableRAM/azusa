@@ -1702,6 +1702,34 @@ describe("paced speech", () => {
     expect(h.messaging.currentSpeech("alice")).toBeUndefined();
   });
 
+  it("counts generation time across bubbles without changing typing rates", async () => {
+    const takeGenerationTimeMs = vi.fn(() => 3_000);
+    const h = setup(
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      { takeGenerationTimeMs },
+    );
+    h.setSpeed(1_000_000);
+    const result = await h.messaging.speak(
+      "alice",
+      "ALICE",
+      speech(["Wait...", "Why?"]),
+    );
+    expect(result.status).toBe("delivered");
+    expect(takeGenerationTimeMs).toHaveBeenCalledTimes(1);
+    const deliveries = [...h.retained.values()];
+    // The first bubble's 2.333s is covered; the remaining 667ms carries
+    // into the second bubble's ordinary 1.333s typing interval.
+    expect(deliveries[0].timestamp - NOW).toBeLessThan(500);
+    expect(deliveries[1].timestamp - deliveries[0].timestamp).toBeGreaterThanOrEqual(500);
+    expect(deliveries[1].timestamp - deliveries[0].timestamp).toBeLessThan(1_000);
+  });
+
   it("stops at an interrupt and never records the unsaid bubbles", async () => {
     const h = setup();
     h.setSpeed(0.000_001); // Each typing interval would take days of wall time.

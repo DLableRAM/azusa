@@ -459,6 +459,8 @@ export interface MessagingDeps {
   ) => Promise<SpeechJudgment>;
   /** What each writing system takes to type and say; default `COMPOSING_RATES`. */
   readonly rates?: ComposingRates;
+  /** Consume completed model-call time once, shared across parallel sends. */
+  readonly takeGenerationTimeMs?: (agentId: string) => number;
   /**
    * A character began a send, so whatever is waiting to stop them can now ride
    * on it. Must not block or throw.
@@ -2252,6 +2254,10 @@ export class Messaging {
     abortSignal?: AbortSignal,
   ): Promise<SpeechResult> {
     const { sender, senderName, params } = plan;
+    // Claim the turn's inference time before the first await. Parallel tool
+    // calls therefore cannot spend the same generation time more than once.
+    let generationCreditMs =
+      live && !unpaced ? (this.deps.takeGenerationTimeMs?.(sender) ?? 0) : 0;
     const { messages, requestId, ...target } = params;
     // Actions are seen only where the speaker is; in a text chat one is sent
     // as typed, asterisks and all, the way people text `*sighs*`.
@@ -2444,12 +2450,21 @@ export class Messaging {
             }
             turns.add(chat.id);
           }
-          const ms = composingMs(
+          const composingDurationMs = composingMs(
             sticker ? undefined : text,
             // Recording one takes as long as saying it.
             voice ? "speaking" : medium,
             this.rates,
           );
+          // Generation time counts toward the typing interval, but does not
+          // change the configured character/word typing rate. Floor waits and
+          // face-to-face speech remain unchanged.
+          const ms =
+            medium === "typing"
+              ? Math.max(0, composingDurationMs - generationCreditMs)
+              : composingDurationMs;
+          if (medium === "typing")
+            generationCreditMs = Math.max(0, generationCreditMs - composingDurationMs);
           saying = {
             chatId: chat.id,
             sessionKey,
