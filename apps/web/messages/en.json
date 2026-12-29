@@ -36,7 +36,9 @@
     "looking": "Looking…",
     "showField": "Show {label}",
     "decreaseField": "Decrease {label}",
-    "increaseField": "Increase {label}"
+    "increaseField": "Increase {label}",
+    "previousMonth": "Previous month",
+    "nextMonth": "Next month"
   },
   "time": {
     "today": "Today",
@@ -2505,7 +2507,24 @@
         "startsActiveChangeAriaLabel": "Change starts active",
         "startsActiveCount": "{count, plural, one {# character} other {# characters}}",
         "startsActiveDetail": "The rest stay inactive until you make them active.",
-        "startsActiveDescription": "Who lives and talks on their own when a new game starts."
+        "startsActiveDescription": "Who lives and talks on their own when a new game starts.",
+        "startDate": {
+          "label": "Starts on",
+          "kinds": {
+            "today": {
+              "label": "Today",
+              "hint": "The date and time come from the player's clock."
+            },
+            "year": {
+              "label": "Year",
+              "hint": "The month, day and time come from the player's clock."
+            },
+            "date": {
+              "label": "Date",
+              "hint": "The time comes from the player's clock."
+            }
+          }
+        }
       }
     },
     "models": {
@@ -3508,6 +3527,11 @@
       "worldDefault": "World default",
       "charactersGroup": "Characters"
     },
+    "startTimePicker": {
+      "date": "Date",
+      "time": "Time",
+      "timeOfDay": "Time of day"
+    },
     "accessGate": {
       "title": "This world is private",
       "hint": "Ask the owner for a link. If you own this world, use the Gateway token.",
@@ -3544,6 +3568,7 @@
         "world": "World",
         "cast": "Characters",
         "play": "Your role",
+        "time": "Time",
         "keys": "Model"
       },
       "world": {
@@ -3561,6 +3586,9 @@
       },
       "play": {
         "title": "Choose your role"
+      },
+      "time": {
+        "title": "When does the story begin?"
       },
       "keys": {
         "title": "Connect a model provider",

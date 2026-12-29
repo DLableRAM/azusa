@@ -36,7 +36,9 @@
     "looking": "살펴보는 중…",
     "showField": "{label} 표시",
     "decreaseField": "{label} 줄이기",
-    "increaseField": "{label} 늘리기"
+    "increaseField": "{label} 늘리기",
+    "previousMonth": "이전 달",
+    "nextMonth": "다음 달"
   },
   "time": {
     "today": "오늘",
@@ -2505,7 +2507,24 @@
         "startsActiveChangeAriaLabel": "시작 시 활성 캐릭터 변경",
         "startsActiveCount": "{count, plural, other {캐릭터 #명}}",
         "startsActiveDetail": "나머지 캐릭터는 직접 활성화하기 전까지 비활성 상태로 유지됩니다.",
-        "startsActiveDescription": "새 게임 시작과 동시에 스스로 살아가고 대화할 캐릭터들입니다."
+        "startsActiveDescription": "새 게임 시작과 동시에 스스로 살아가고 대화할 캐릭터들입니다.",
+        "startDate": {
+          "label": "시작 날짜",
+          "kinds": {
+            "today": {
+              "label": "오늘",
+              "hint": "날짜와 시간은 플레이어의 시계를 따릅니다."
+            },
+            "year": {
+              "label": "연도",
+              "hint": "월일과 시간은 플레이어의 시계를 따릅니다."
+            },
+            "date": {
+              "label": "날짜",
+              "hint": "시간은 플레이어의 시계를 따릅니다."
+            }
+          }
+        }
       }
     },
     "models": {
@@ -3508,6 +3527,11 @@
       "worldDefault": "월드 기본값",
       "charactersGroup": "캐릭터"
     },
+    "startTimePicker": {
+      "date": "날짜",
+      "time": "시간",
+      "timeOfDay": "하루 중 시간"
+    },
     "accessGate": {
       "title": "비공개 월드입니다",
       "hint": "소유자에게 링크를 요청하세요. 소유자라면 Gateway 토큰을 사용하세요.",
@@ -3544,6 +3568,7 @@
         "world": "월드",
         "cast": "캐릭터",
         "play": "역할",
+        "time": "시간",
         "keys": "모델"
       },
       "world": {
@@ -3561,6 +3586,9 @@
       },
       "play": {
         "title": "역할을 선택하세요"
+      },
+      "time": {
+        "title": "이야기는 언제 시작되나요?"
       },
       "keys": {
         "title": "모델 공급자 연결",
