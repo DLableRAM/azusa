@@ -34,6 +34,7 @@ function setup(
   keys: readonly string[],
   configured: EmbeddingChoice = OPENROUTER_SMALL,
   custom: ReturnType<typeof customModels> = [],
+  ollamaModels?: () => Promise<readonly EmbeddingChoice[]>,
 ) {
   const routes: Record<string, Handler> = {};
   const rows = new Map<string, ModelSelection>();
@@ -65,6 +66,7 @@ function setup(
     fillIn: vi.fn(),
     keyConfigured: (provider: string) => keys.includes(provider),
     custom: () => custom,
+    ollamaModels,
   };
   const models = registerEmbeddingModels(api, deps);
   return { routes, deps, models };
@@ -116,6 +118,39 @@ describe("embedding models", () => {
       "openrouter/openai/text-embedding-3-small",
       "openrouter/openai/text-embedding-3-large",
     ]);
+  });
+
+  it("discovers native Ollama embedding models and makes them selectable", async () => {
+    const ollama = {
+      provider: "ollama",
+      model: "embeddinggemma:latest",
+      name: "embeddinggemma:latest",
+      baseUrl: "http://127.0.0.1:11434/v1",
+      vectors: "ollama/embeddinggemma:latest@http://127.0.0.1:11434",
+    };
+    const { routes, models } = setup(
+      ["ollama"],
+      OPENROUTER_SMALL,
+      [],
+      async () => [ollama],
+    );
+    const listed = EmbeddingModelsResponseSchema.parse(
+      (await call(routes["/kazusa/models/embedding"], "GET")).body,
+    );
+    expect(listed.options).toContainEqual({
+      ref: "ollama/embeddinggemma:latest",
+      provider: "ollama",
+      name: "embeddinggemma:latest",
+      vectors: ollama.vectors,
+      available: true,
+    });
+    const selected = await call(
+      routes["/kazusa/models/embedding/select"],
+      "POST",
+      { ref: "ollama/embeddinggemma:latest" },
+    );
+    expect(selected.status).toBe(200);
+    expect((await models.current())?.baseUrl).toBe(ollama.baseUrl);
   });
 
   it("shares vectors between providers of one model", async () => {

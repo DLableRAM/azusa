@@ -58,11 +58,13 @@ import {
 } from "./embeddings.ts";
 import { modelsConfig } from "../models/config.ts";
 import { customKey } from "../providers/custom.ts";
+import { providerKeyConfigured } from "../providers/keys.ts";
 import { modelSelection } from "../models/selection.ts";
 import {
   configuredChoice,
   registerEmbeddingModels,
 } from "./embedding-models.ts";
+import { listOllamaEmbeddingModels } from "./ollama.ts";
 import { MemoryIndex } from "./index.ts";
 import { DEPTHS } from "./knowledge.ts";
 import { ledgerRenderer } from "../context-engine/context-engine.ts";
@@ -516,6 +518,13 @@ export function registerMemory(
       return index.embeddingProgress();
     },
     fillIn: () => embedInBackground(),
+    ollamaModels: async () => {
+      if (!providerKeyConfigured(api, "ollama")) return [];
+      const address =
+        currentConfig(api).models?.providers?.ollama?.baseUrl ??
+        "http://127.0.0.1:11434";
+      return listOllamaEmbeddingModels(address);
+    },
   });
   /** The chosen model, asked for per use: a key or a switch applies at once. */
   const currentEmbedder = async (): Promise<ChunkEmbedder | undefined> => {

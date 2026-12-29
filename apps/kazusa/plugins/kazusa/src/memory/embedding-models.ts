@@ -151,11 +151,21 @@ export function registerEmbeddingModels(
     readonly keyConfigured?: (provider: string) => boolean;
     /** Memory search models on players' own providers. */
     readonly custom?: () => ReturnType<typeof customModels>;
+    /** Embedding-capable models served by the native Ollama provider. */
+    readonly ollamaModels?: () => Promise<readonly EmbeddingChoice[]>;
   },
 ): EmbeddingModels {
   const own = deps.custom ?? (() => customModels("memory"));
-  const choices = (): EmbeddingChoice[] => [
+  const keyConfigured =
+    deps.keyConfigured ??
+    ((provider: string) => providerKeyConfigured(api, provider));
+  const usable = (choice: EmbeddingChoice): boolean =>
+    keyConfigured(choice.provider);
+  const choices = async (): Promise<EmbeddingChoice[]> => [
     ...EMBEDDING_MODELS,
+    ...(deps.ollamaModels && keyConfigured("ollama")
+      ? await deps.ollamaModels().catch(() => [])
+      : []),
     ...(EMBEDDING_MODELS.some(
       (choice) => refOf(choice) === refOf(deps.configured),
     )
@@ -171,18 +181,13 @@ export function registerEmbeddingModels(
       vectors: `${id}@${address}`,
     })),
   ];
-  const keyConfigured =
-    deps.keyConfigured ??
-    ((provider: string) => providerKeyConfigured(api, provider));
-  const usable = (choice: EmbeddingChoice): boolean =>
-    keyConfigured(choice.provider);
-  const unpicked = (): EmbeddingChoice => {
+  const unpicked = (available: readonly EmbeddingChoice[]): EmbeddingChoice => {
     const { configured } = deps;
     const byHand = !EMBEDDING_MODELS.some(
       (choice) => refOf(choice) === refOf(configured),
     );
     if (byHand && usable(configured)) return configured;
-    const ready = choices().filter(usable);
+    const ready = available.filter(usable);
     return (
       preferred(
         ready,
@@ -195,22 +200,26 @@ export function registerEmbeddingModels(
       configured
     );
   };
-  const current = async (): Promise<EmbeddingChoice | undefined> => {
+  const current = async (
+    available?: readonly EmbeddingChoice[],
+  ): Promise<EmbeddingChoice | undefined> => {
+    const all = available ?? (await choices());
     const { embedding } = await deps.selection.read();
     if (embedding === MODEL_OFF) return undefined;
-    const picked = choices().find((choice) => refOf(choice) === embedding);
+    const picked = all.find((choice) => refOf(choice) === embedding);
     if (picked && usable(picked)) return picked;
-    const fallback = unpicked();
+    const fallback = unpicked(all);
     return usable(fallback) ? fallback : (picked ?? fallback);
   };
 
   const state = async (): Promise<EmbeddingModelsResponse> => {
-    const choice = await current();
+    const available = await choices();
+    const choice = await current(available);
     if (choice) deps.useVectors(choice.vectors);
     return {
       ...(choice ? { current: refOf(choice) } : {}),
-      configured: refOf(unpicked()),
-      options: choices().map((option): EmbeddingModelOption => {
+      configured: refOf(unpicked(available)),
+      options: available.map((option): EmbeddingModelOption => {
         const available = usable(option);
         return {
           ref: refOf(option),
@@ -240,9 +249,10 @@ export function registerEmbeddingModels(
       sendJson(res, 200, (await state()) satisfies EmbeddingModelsResponse);
       return;
     }
+    const available = await choices();
     const choice = ref
-      ? choices().find((option) => refOf(option) === ref)
-      : unpicked();
+      ? available.find((option) => refOf(option) === ref)
+      : unpicked(available);
     if (!choice) {
       sendJson(res, 404, { error: `${ref} isn't a memory search model.` });
       return;
