@@ -1714,7 +1714,7 @@ describe("paced speech", () => {
       undefined,
       { takeGenerationTimeMs },
     );
-    h.setSpeed(1_000_000);
+    h.setSpeed(1_000);
     const result = await h.messaging.speak(
       "alice",
       "ALICE",

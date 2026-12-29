@@ -2464,7 +2464,10 @@ export class Messaging {
               ? Math.max(0, composingDurationMs - generationCreditMs)
               : composingDurationMs;
           if (medium === "typing")
-            generationCreditMs = Math.max(0, generationCreditMs - composingDurationMs);
+            generationCreditMs = Math.max(
+              0,
+              generationCreditMs - composingDurationMs,
+            );
           saying = {
             chatId: chat.id,
             sessionKey,
