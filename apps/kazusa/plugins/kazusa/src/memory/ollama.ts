@@ -14,10 +14,10 @@ const pending = new Map<string, Promise<readonly EmbeddingChoice[]>>();
 /** Ollama may be configured with its OpenAI-compatible `/v1` suffix. */
 function serverRoot(address: string): string {
   const url = new URL(address);
-  url.pathname = url.pathname.replace(/\\/v1\\/?$/i, "").replace(/\\/+$/, "");
+  url.pathname = url.pathname.replace(/\/v1\/?$/i, "").replace(/\/+$/, "");
   url.search = "";
   url.hash = "";
-  return url.toString().replace(/\\/$/, "");
+  return url.toString().replace(/\/$/, "");
 }
 
 /**
@@ -62,7 +62,7 @@ export async function listOllamaEmbeddingModels(
       let next = 0;
       const inspect = async (): Promise<void> => {
         while (next < names.length) {
-          const model = names[next++];
+          const model = names[next++]!;
           try {
             const details = await request(`${root}/api/show`, {
               method: "POST",
