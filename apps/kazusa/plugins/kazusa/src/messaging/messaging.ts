@@ -2459,15 +2459,31 @@ export class Messaging {
           // Generation time counts toward the typing interval, but does not
           // change the configured character/word typing rate. Floor waits and
           // face-to-face speech remain unchanged.
-          const ms =
+          const generationCreditBeforeMs = generationCreditMs;
+          const generationCreditAppliedMs =
             medium === "typing"
-              ? Math.max(0, composingDurationMs - generationCreditMs)
-              : composingDurationMs;
+              ? Math.min(composingDurationMs, generationCreditMs)
+              : 0;
+          const ms = Math.max(
+            0,
+            composingDurationMs - generationCreditAppliedMs,
+          );
           if (medium === "typing")
             generationCreditMs = Math.max(
               0,
               generationCreditMs - composingDurationMs,
             );
+          const timing = {
+            medium: voice ? "voice/speaking" : medium,
+            intendedMs: composingDurationMs,
+            generationCreditMs: generationCreditBeforeMs,
+            appliedCreditMs: generationCreditAppliedMs,
+            waitMs: ms,
+            calculatedAt: Date.now(),
+          };
+          this.deps.api.logger.info?.(
+            `[Kazusa timing] calculated agent=${sender} plan=${plan.id} bubble=${index} medium=${timing.medium} intended=${timing.intendedMs}ms generationCredit=${timing.generationCreditMs}ms appliedCredit=${timing.appliedCreditMs}ms difference=${timing.intendedMs - timing.appliedCreditMs}ms wait=${timing.waitMs}ms`,
+          );
           saying = {
             chatId: chat.id,
             sessionKey,
@@ -2512,14 +2528,16 @@ export class Messaging {
           );
         }
         signal.throwIfAborted();
-        sent.push(
-          await this.send(
-            sender,
-            senderName,
-            bubble,
-            assertInvocationCurrent,
-            configuredAgents,
-          ),
+        const delivery = await this.send(
+          sender,
+          senderName,
+          bubble,
+          assertInvocationCurrent,
+          configuredAgents,
+        );
+        sent.push(delivery);
+        this.deps.api.logger.info?.(
+          `[Kazusa timing] sent agent=${sender} plan=${plan.id} bubble=${index} medium=${timing?.medium ?? (type === "speech" ? "speech" : "unpaced")} status=${delivery.status} wait=${timing?.waitMs ?? 0}ms wallElapsed=${timing ? Date.now() - timing.calculatedAt : 0}ms`,
         );
         speech.said.push(
           readAs({
