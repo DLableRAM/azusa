@@ -2395,6 +2395,16 @@ export class Messaging {
                 configuredAgents,
               )
             : undefined;
+        let timing:
+          | {
+              medium: string;
+              intendedMs: number;
+              generationCreditMs: number;
+              appliedCreditMs: number;
+              waitMs: number;
+              calculatedAt: number;
+            }
+          | undefined;
         if (chat) {
           const sessionKey = chatSummary(chat, sender).sessionKey;
           address = { sessionKey };
@@ -2473,7 +2483,7 @@ export class Messaging {
               0,
               generationCreditMs - composingDurationMs,
             );
-          const timing = {
+          timing = {
             medium: voice ? "voice/speaking" : medium,
             intendedMs: composingDurationMs,
             generationCreditMs: generationCreditBeforeMs,
