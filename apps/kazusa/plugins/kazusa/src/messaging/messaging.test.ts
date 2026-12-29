@@ -1732,6 +1732,36 @@ describe("paced speech", () => {
     expect(deliveries[1].timestamp - deliveries[0].timestamp).toBeLessThan(1_000);
   });
 
+  it("counts generation time toward face-to-face speaking duration", async () => {
+    const takeGenerationTimeMs = vi.fn(() => 30_000);
+    const h = setup(
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      { takeGenerationTimeMs },
+    );
+    h.places.set("alice", "club").set("bob", "club");
+    const huddle = await turnTo(h.messaging, "alice", ["bob"]);
+    const sessionKey = huddle.sessionKey.replace("agent:alice:", "");
+    h.setSpeed(1_000);
+
+    const result = await h.messaging.speak("alice", "ALICE", {
+      ...speech(["Wait..."], "face-to-face-generation-credit"),
+      sessionKey,
+    });
+
+    expect(result.status).toBe("delivered");
+    expect(takeGenerationTimeMs).toHaveBeenCalledTimes(1);
+    const delivery = [...h.retained.values()].at(-1);
+    // The generation credit covers the whole speaking interval, so there is
+    // no additional post-generation speaking delay.
+    expect(delivery?.timestamp).toBeLessThan(NOW + 500);
+  });
+
   it("stops at an interrupt and never records the unsaid bubbles", async () => {
     const h = setup();
     h.setSpeed(0.000_001); // Each typing interval would take days of wall time.
