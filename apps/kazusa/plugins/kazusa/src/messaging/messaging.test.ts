@@ -1733,7 +1733,8 @@ describe("paced speech", () => {
   });
 
   it("counts generation time toward face-to-face speaking duration", async () => {
-    const takeGenerationTimeMs = vi.fn(() => 30_000);
+    let generationCreditMs = 0;
+    const takeGenerationTimeMs = vi.fn(() => generationCreditMs);
     const h = setup(
       undefined,
       undefined,
@@ -1747,6 +1748,7 @@ describe("paced speech", () => {
     h.places.set("alice", "club").set("bob", "club");
     const huddle = await turnTo(h.messaging, "alice", ["bob"]);
     const sessionKey = huddle.sessionKey.replace("agent:alice:", "");
+    generationCreditMs = 30_000;
     h.setSpeed(1_000);
 
     const result = await h.messaging.speak("alice", "ALICE", {
@@ -1755,7 +1757,7 @@ describe("paced speech", () => {
     });
 
     expect(result.status).toBe("delivered");
-    expect(takeGenerationTimeMs).toHaveBeenCalledTimes(1);
+    expect(takeGenerationTimeMs).toHaveBeenCalledTimes(2);
     const delivery = [...h.retained.values()].at(-1);
     // The generation credit covers the whole speaking interval, so there is
     // no additional post-generation speaking delay.
