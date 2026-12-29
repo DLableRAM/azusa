@@ -1714,7 +1714,7 @@ describe("paced speech", () => {
       undefined,
       { takeGenerationTimeMs },
     );
-    h.setSpeed(1_000_000);
+    h.setSpeed(1_000);
     const result = await h.messaging.speak(
       "alice",
       "ALICE",
@@ -1726,7 +1726,9 @@ describe("paced speech", () => {
     // The first bubble's 2.333s is covered; the remaining 667ms carries
     // into the second bubble's ordinary 1.333s typing interval.
     expect(deliveries[0].timestamp - NOW).toBeLessThan(500);
-    expect(deliveries[1].timestamp - deliveries[0].timestamp).toBeGreaterThanOrEqual(500);
+    expect(
+      deliveries[1].timestamp - deliveries[0].timestamp,
+    ).toBeGreaterThanOrEqual(500);
     expect(deliveries[1].timestamp - deliveries[0].timestamp).toBeLessThan(1_000);
   });
 

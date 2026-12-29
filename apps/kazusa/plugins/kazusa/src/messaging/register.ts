@@ -222,7 +222,7 @@ export function registerMessaging(
           | "judgeSpeech"
           | "speaking"
           | "readElsewhere"
-           | "takeGenerationTimeMs"
+          | "takeGenerationTimeMs"
         >
       >;
     readonly broadcaster?: KazusaRealtimeBroadcaster;
