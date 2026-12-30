@@ -29,7 +29,7 @@ export interface InteractionResolutionContext {
   /** Prior closed interaction, when this is a continuation. */
   readonly previous?: Pick<
     InteractionRecord,
-    "summary" | "intentions" | "participants" | "closedAt"
+    "id" | "summary" | "intentions" | "participants" | "closedAt"
   >;
 }
 
@@ -48,6 +48,7 @@ const ContextSchema = z.strictObject({
     at: z.number().finite(),
   })).min(1).max(100),
   previous: z.strictObject({
+    id: z.string().min(1).max(128),
     summary: z.string().min(1).max(8_000),
     intentions: z.array(z.strictObject({
       characterId: z.string().min(1).max(128),
@@ -132,6 +133,8 @@ export function createInteractionResolver(deps: {
       const members = new Set(candidate.participants);
       if (context.messages.some(({ speakerId }) => !members.has(speakerId)))
         throw new Error("Shared dialogue contains a non-participant speaker.");
+      if (candidate.continuedFrom !== context.previous?.id)
+        throw new Error("Previous interaction does not match the candidate continuation.");
       if (context.previous &&
           context.previous.intentions.some(({ characterId }) =>
             !context.previous!.participants.includes(characterId),
