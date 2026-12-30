@@ -115,7 +115,7 @@ describe("interaction resolver", () => {
       participants: ["aru", "mio"],
       at: 100,
     });
-    const complete = vi.fn();
+    const complete = vi.fn(async () => ({ text: "{}", stopReason: "stop" }));
     const resolver = createInteractionResolver({ records, complete });
 
     await expect(
