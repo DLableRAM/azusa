@@ -13,6 +13,7 @@ import {
 type Handler = (req: unknown, res: unknown) => Promise<boolean>;
 
 const BUILT_IN = {
+  autoresolveEnabled: true,
   slowAfterHours: 6,
   slowTurnMinutes: 90,
   minActivityMinutes: 10,
@@ -94,19 +95,23 @@ describe("simulation settings", () => {
   it("applies a save at once, and again after a restart", async () => {
     const { api, call, store } = setup();
     const { body } = await call("/kazusa/simulation/settings/save", {
-      overrides: { slowTurnMinutes: 45 },
+      overrides: { slowTurnMinutes: 45, autoresolveEnabled: false },
     });
     expect(SimulationSettingsResponseSchema.parse(body).effective).toEqual({
       ...BUILT_IN,
       slowTurnMinutes: 45,
+      autoresolveEnabled: false,
     });
     expect(simulationNow(api).slowTurnMinutes).toBe(45);
+    expect(simulationNow(api).autoresolveEnabled).toBe(false);
 
     resetSimulation();
     const again = setup({}, store);
     expect(simulationNow(again.api).slowTurnMinutes).toBe(90);
+    expect(simulationNow(again.api).autoresolveEnabled).toBe(true);
     await again.start();
     expect(simulationNow(again.api).slowTurnMinutes).toBe(45);
+    expect(simulationNow(again.api).autoresolveEnabled).toBe(false);
   });
 
   it("refuses what is out of range", async () => {
