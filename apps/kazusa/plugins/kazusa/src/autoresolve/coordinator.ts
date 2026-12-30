@@ -3,6 +3,7 @@ import type { MessageCopy, MessageDelivery, Messaging } from "../messaging/messa
 import type { InteractionRecords } from "../interactions/records.ts";
 import type { InteractionResolver } from "./resolver.ts";
 import type { AutoresolveLifecycle } from "./lifecycle.ts";
+import { heardAs } from "../messaging/conversations.ts";
 
 interface PendingInteraction {
   readonly chatId: string;
@@ -35,26 +36,27 @@ export function createAutoresolveCoordinator(deps: {
   const queue = new KeyedAsyncQueue();
   const pending = new Map<string, PendingInteraction>();
 
-  const replay = async (chatId: string): Promise<void> => {
+  const replay = async (chatId: string, reason = "eligibility-lost"): Promise<void> => {
     const state = pending.get(chatId);
     if (!state) return;
     pending.delete(chatId);
     if (state.timer) clearTimeout(state.timer);
     await deps.records.invalidate(chatId);
     await deps.messaging.replayDeferred(state.deliveries);
-    deps.log("autoresolve fallback chat=" + chatId + " reason=eligibility-lost");
+    deps.log("autoresolve fallback chat=" + chatId + " reason=" + reason);
   };
 
   const finish = async (chatId: string): Promise<void> => {
     await queue.enqueue("autoresolve:" + chatId, async () => {
       const state = pending.get(chatId);
       if (!state) return;
-      if (!(await deps.lifecycle.eligible(chatId))) { await replay(chatId); return; }
+      if (!(await deps.lifecycle.eligible(chatId))) { await replay(chatId, "eligibility-lost"); return; }
+      deps.log("autoresolve resolving chat=" + chatId + " lines=" + state.deliveries.length);
       try {
         const participants = await Promise.all(state.participants.map(async (id) => ({ id, name: await deps.nameOf(id) })));
         const messages = state.deliveries.map((delivery) => ({
           speakerId: delivery.sender, speakerName: delivery.senderName,
-          text: delivery.params.text, at: delivery.timestamp,
+          text: heardAs(delivery.params), at: delivery.timestamp,
         }));
         const previous = state.candidate.continuedFrom
           ? await deps.records.lookup(state.candidate.continuedFrom) : undefined;
@@ -73,7 +75,7 @@ export function createAutoresolveCoordinator(deps: {
         deps.log("autoresolve resolved chat=" + chatId + " record=" + record.id + " lines=" + messages.length);
       } catch (error) {
         deps.warn("Autoresolve failed for " + chatId + ": " + String(error));
-        await replay(chatId);
+        await replay(chatId, "resolver-failed");
       }
     });
   };
@@ -92,7 +94,8 @@ export function createAutoresolveCoordinator(deps: {
     defer: (delivery, copy) => queue.enqueue("autoresolve:" + delivery.chatId, async () => {
       if (copy.role !== "user") return false;
       if (delivery.byPlayer || !(await deps.lifecycle.eligible(delivery.chatId))) {
-        await replay(delivery.chatId);
+        await replay(delivery.chatId, delivery.byPlayer ? "human-authored" : "ineligible");
+        deps.log("autoresolve skipped chat=" + delivery.chatId + " reason=" + (delivery.byPlayer ? "human-authored" : "ineligible"));
         return false;
       }
       const participants = [...(await deps.messaging.membersOf(delivery.chatId))].sort();
@@ -118,13 +121,16 @@ export function createAutoresolveCoordinator(deps: {
       schedule(state);
       return true;
     }),
-    invalidate: (chatId) => queue.enqueue("autoresolve:" + chatId, async () => replay(chatId)),
+    invalidate: (chatId) => queue.enqueue("autoresolve:" + chatId, async () => {
+      deps.log("autoresolve invalidated chat=" + chatId + " reason=membership-change");
+      await replay(chatId, "membership-change");
+    }),
     invalidateAll: async () => {
       for (const chatId of [...pending.keys()]) await replay(chatId);
     },
     membershipChanged: async (chatId) => {
       await queue.enqueue("autoresolve:" + chatId, async () => {
-        await replay(chatId);
+        await replay(chatId, "membership-change");
         const members = await deps.messaging.membersOf(chatId);
         if (members.length < 2) return;
         const histories = await Promise.all(members.map((id) => deps.records.forParticipant(id, 100)));
