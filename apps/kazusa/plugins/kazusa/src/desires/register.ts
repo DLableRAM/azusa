@@ -52,7 +52,6 @@ function createSchemas(config: DesiresConfig) {
   const states = config.states.map(({ name }) => name);
   const desire = z.enum(names);
   const state = z.enum(states);
-  const transition = z.enum(transitions(config));
   return {
     effects: z.partialRecord(desire, state),
     get: z.object({ agentId: z.string().min(1) }),
