@@ -5,7 +5,7 @@ import type { Stage } from "../stage/stage.ts";
 /** The live policy and state needed to decide whether a huddle may resolve. */
 export interface AutoresolveLifecycleDeps {
   readonly records: InteractionRecords;
-  readonly messaging: Pick<Messaging, "membersOf" | "isHuddle">;
+  readonly messaging: Pick<Messaging, "membersOf">;
   readonly stage: Pick<Stage, "isSimulated" | "allowsAutoresolve">;
   readonly cast: () => ReadonlySet<string>;
   readonly enabled: () => boolean;
@@ -28,7 +28,7 @@ export function createAutoresolveLifecycle(
 ): AutoresolveLifecycle {
   const eligible = async (chatId: string): Promise<boolean> => {
     if (!deps.enabled() || deps.externallyLinked(chatId)) return false;
-    if (!(await deps.messaging.isHuddle(chatId))) return false;
+    if (!chatId.startsWith("huddle:")) return false;
     const participants = await deps.messaging.membersOf(chatId);
     if (participants.length < 2) return false;
     const cast = deps.cast();
