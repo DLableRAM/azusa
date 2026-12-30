@@ -1,4 +1,5 @@
 import type { Stimulus } from "../stimulus.ts";
+import { isGuest } from "../identity.ts";
 
 /**
  * How far ahead in line answering a player puts a character, in real ms: they
@@ -9,11 +10,16 @@ import type { Stimulus } from "../stimulus.ts";
  */
 const HEAD_START_MS = { oneToOne: 600_000, group: 120_000 } as const;
 
-export function headStartMs(items: readonly Stimulus[]): number {
+export function headStartMs(
+  items: readonly Stimulus[],
+  prioritizeDiscordGuests = false,
+): number {
   return Math.max(
     0,
     ...items.map((item) =>
-      item.byPlayer ? HEAD_START_MS[item.oneToOne ? "oneToOne" : "group"] : 0,
+      item.byPlayer || (prioritizeDiscordGuests && isGuest(item.sender))
+        ? HEAD_START_MS[item.oneToOne ? "oneToOne" : "group"]
+        : 0,
     ),
   );
 }
@@ -34,6 +40,7 @@ export class BrainSlots {
   /** The world's choices in Settings; absent, the plugin config's. */
   private chosen: number | undefined;
   private chosenPlayersFirst: boolean | undefined;
+  private chosenPrioritizeDiscordGuests: boolean | undefined;
   private readonly held = new Set<string>();
   private readonly dispatching = new Set<string>();
   private readonly waiting = new Map<string, Waiter>();
@@ -81,6 +88,14 @@ export class BrainSlots {
   /** For whoever asks from now on; those in line keep their place. */
   choosePlayersFirst(on: boolean | undefined): void {
     this.chosenPlayersFirst = on;
+  }
+
+  prioritizeDiscordGuests(configured: boolean): boolean {
+    return this.chosenPrioritizeDiscordGuests ?? configured;
+  }
+
+  choosePrioritizeDiscordGuests(on: boolean | undefined): void {
+    this.chosenPrioritizeDiscordGuests = on;
   }
 
   /**
