@@ -92,7 +92,6 @@ export function createAutoresolveCoordinator(deps: {
 
   return {
     defer: (delivery, copy) => queue.enqueue("autoresolve:" + delivery.chatId, async () => {
-      if (copy.role !== "user") return false;
       if (delivery.byPlayer || !(await deps.lifecycle.eligible(delivery.chatId))) {
         await replay(delivery.chatId, delivery.byPlayer ? "human-authored" : "ineligible");
         deps.log("autoresolve skipped chat=" + delivery.chatId + " reason=" + (delivery.byPlayer ? "human-authored" : "ineligible"));
