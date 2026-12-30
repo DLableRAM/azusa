@@ -84,7 +84,10 @@ export function CharacterFolds({
           },
         ]
       : []),
-    ...(hasPermission("manage") && resolved.stage === "live" && !yours
+    ...(hasPermission("manage") &&
+    resolved.stage === "live" &&
+    byId.get(id)?.kind === "agent" &&
+    !yours
       ? [
           {
             value: "autoresolve",
