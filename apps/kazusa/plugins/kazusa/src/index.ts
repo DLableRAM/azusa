@@ -674,8 +674,12 @@ export default definePluginEntry({
       records: interactionRecords,
       isCurrent: async (candidate) =>
         autoresolveLifecycle!.eligibleParticipants(candidate.chatId, candidate.participants),
+      // Use the same resolved chat model as a participating character, rather
+      // than api.runtime.llm.complete's implicit OpenClaw primary model.
+      modelFor: (candidate) => models.model(candidate.participants[0]!),
       complete: async (request) => {
         const result = await api.runtime.llm.complete({
+          ...(request.model ? { model: request.model } : {}),
           systemPrompt: request.systemPrompt, messages: [...request.messages],
           purpose: request.purpose, maxTokens: request.maxTokens,
           temperature: request.temperature, responseFormat: request.responseFormat as never,
