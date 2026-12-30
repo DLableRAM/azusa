@@ -14,13 +14,18 @@ import {
   sendJson,
 } from "../http/helpers.ts";
 
-const { slowAfterHours, slowTurnMinutes, minActivityMinutes } =
-  SimulationSettingsSchema.shape;
+const {
+  autoresolveEnabled,
+  slowAfterHours,
+  slowTurnMinutes,
+  minActivityMinutes,
+} = SimulationSettingsSchema.shape;
 
 /** The plugin config's part of these settings. */
 const CONFIG = z.object({
   simulation: z
     .object({
+      autoresolveEnabled: autoresolveEnabled.default(true),
       slowAfterHours: slowAfterHours.default(6),
       slowTurnMinutes: slowTurnMinutes.default(90),
     })
