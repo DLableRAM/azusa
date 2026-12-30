@@ -205,3 +205,16 @@ export function createInteractionRecords(
     },
   };
 }
+
+
+const SHARED_INTERACTION_RECORDS = Symbol.for("kazusa.interactions.records");
+
+/** One lifecycle guard shared by every plugin registration in this process. */
+export function sharedInteractionRecords(
+  store: InteractionStore,
+): InteractionRecords {
+  const scope = globalThis as typeof globalThis & {
+    [SHARED_INTERACTION_RECORDS]?: InteractionRecords;
+  };
+  return (scope[SHARED_INTERACTION_RECORDS] ??= createInteractionRecords(store));
+}
