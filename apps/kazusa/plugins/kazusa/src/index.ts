@@ -687,7 +687,7 @@ export default definePluginEntry({
     autoresolveCoordinator = createAutoresolveCoordinator({
       records: interactionRecords, messaging, lifecycle: autoresolveLifecycle,
       resolver: interactionResolver, now: () => clock.time(),
-      nameOf: async (id) => id,
+      nameOf: (id) => characterName(api, getConfig(), id).catch(() => id),
       log: (message) => api.logger.info(message),
       warn: (message) => api.logger.warn(message),
     });

@@ -21,6 +21,8 @@ export interface InteractionOutcome {
  */
 export interface InteractionRecord {
   readonly id: string;
+  /** Canonical conversation that produced this shared record. */
+  readonly chatId?: string;
   readonly participants: readonly string[];
   readonly startedAt: number;
   readonly closedAt: number;
@@ -182,6 +184,7 @@ export function createInteractionRecords(
 
         const record: InteractionRecord = {
           id: randomUUID(),
+          chatId: candidate.chatId,
           participants: [...candidate.participants],
           startedAt: candidate.startedAt,
           closedAt,

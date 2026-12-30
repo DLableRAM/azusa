@@ -2012,11 +2012,15 @@ export class Messaging {
     await this.serial.enqueue("messages", async () => {
       await this.init();
       this.assertCurrent();
-      const target = [...this.chats.values()].find((chat) =>
-        chat.members.length === record.participants.length &&
-        chat.members.every((id) => record.participants.includes(id)),
-      );
-      if (!target) throw new Error("Cannot publish an interaction summary after chat membership changed.");
+      const target = record.chatId
+        ? this.chats.get(record.chatId)
+        : [...this.chats.values()].find((chat) =>
+            chat.members.length === record.participants.length &&
+            chat.members.every((id) => record.participants.includes(id)),
+          );
+      if (!target || target.members.length !== record.participants.length ||
+          !target.members.every((id) => record.participants.includes(id)))
+        throw new Error("Cannot publish an interaction summary after chat membership changed.");
       const sender = record.participants[0]!;
       const requestId = "autoresolve:" + record.id;
       const id = messagingId([sender, requestId]);
