@@ -70,12 +70,14 @@ const BUILT_IN = {
   placesLimit: 16,
   maxConcurrentBrains: 16,
   answerPlayersFirst: true,
+  prioritizeDiscordGuests: false,
 };
 
 describe("context settings routes", () => {
   afterEach(() => {
     sharedBrainSlots().choose(undefined, 16);
     sharedBrainSlots().choosePlayersFirst(undefined);
+    sharedBrainSlots().choosePrioritizeDiscordGuests(undefined);
   });
 
   it("reports the world's settings over the plugin config", async () => {
@@ -157,6 +159,24 @@ describe("context settings routes", () => {
 
     await call("/kazusa/context/settings/save", { overrides: {} });
     expect(sharedBrainSlots().limit(16)).toBe(16);
+  });
+
+  it("applies Discord guest priority at the world level, never per character", async () => {
+    const { call } = setup();
+    await call("/kazusa/context/settings/save", {
+      overrides: { prioritizeDiscordGuests: true },
+    });
+    expect(sharedBrainSlots().prioritizeDiscordGuests(false)).toBe(true);
+
+    const alice = await call("/kazusa/context/settings/save", {
+      agentId: "alice",
+      overrides: { prioritizeDiscordGuests: false },
+    });
+    expect(ContextSettingsResponseSchema.parse(alice.body).overrides).toEqual({});
+    expect(sharedBrainSlots().prioritizeDiscordGuests(false)).toBe(true);
+
+    await call("/kazusa/context/settings/save", { overrides: {} });
+    expect(sharedBrainSlots().prioritizeDiscordGuests(false)).toBe(false);
   });
 
   it("applies the world's choice to answer players first right away, and never a character's", async () => {
