@@ -963,32 +963,7 @@ export function registerMessaging(
             },
           },
           {
-            ...worded("manage_chat", {
-              type: "object",
-              properties: {
-                action: {
-                  type: "string",
-                  enum: [
-                    "rename",
-                    "add_members",
-                    "remove_members",
-                    "leave",
-                    "join",
-                  ],
-                },
-                sessionKey: { type: "string" },
-                members: {
-                  type: "array",
-                  items: { type: "string" },
-                  minItems: 1,
-                  maxItems: 99,
-                  uniqueItems: true,
-                },
-                title: { type: "string", minLength: 1, maxLength: 160 },
-              },
-              required: ["action", "sessionKey"],
-              additionalProperties: false,
-            }),
+            ...worded("manage_chat", z.toJSONSchema(MANAGE_CHAT)),
             label: "Manage Group Chat",
             // A goodbye written before leaving is sent before leaving: in
             // parallel the leave could win and the goodbye was refused.

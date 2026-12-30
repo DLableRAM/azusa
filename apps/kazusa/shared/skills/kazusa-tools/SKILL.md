@@ -180,12 +180,28 @@ meant for you come to you without it.
 
 ## manage_chat
 
-Rename a group chat, add or kick members, join an open group, or leave a group
-chat or a conversation in person. Leave after your goodbye has gone out.
+Rename a group chat, add or remove members, join an open group, or leave a group
+chat or a conversation in person. Use only the fields for the chosen action:
+`rename` needs `title`; `add_members` and `remove_members` need `members`;
+`join` and `leave` need neither. Leave after your goodbye has gone out.
 
 ## manage_chat.sessionKey
 
 The address of the group chat or conversation
+
+## manage_chat.action
+
+Choose one: `rename`, `add_members`, `remove_members`, `join`, or
+`leave`. Only the arguments for that action are accepted.
+
+## manage_chat.members
+
+For `add_members` or `remove_members`, the character IDs to add or remove.
+Use the IDs shown in backticks, not display names.
+
+## manage_chat.title
+
+For `rename`, the new group-chat title.
 
 ## manage_friend
 

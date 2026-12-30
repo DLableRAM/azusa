@@ -29,15 +29,26 @@ import {
 import { planUpdate, type Plan } from "./plan.ts";
 import { blobId, commitTree } from "./tree.ts";
 
-const ACTIONS = ["check", "apply", "conflicts", "show", "finish"] as const;
+const LAYOUT = z.enum(["keep", "reset"]).default("keep");
+const REHOME = z.enum(["stale", "all"]).default("stale");
+const VERSION = z.enum(["new", "old", "update"]).default("new");
 
-const PARAMS = z.object({
-  action: z.enum(ACTIONS),
-  layout: z.enum(["keep", "reset"]).default("keep"),
-  rehome: z.enum(["stale", "all"]).default("stale"),
-  path: z.string().optional(),
-  version: z.enum(["new", "old", "update"]).default("new"),
-});
+/**
+ * Keep each action's inputs beside that action: the model cannot accidentally
+ * attach a file path to `finish`, or a rehome choice to `check`.
+ */
+export const WORLD_UPDATE_PARAMS = z.discriminatedUnion("action", [
+  z.strictObject({ action: z.literal("check"), layout: LAYOUT }),
+  z.strictObject({ action: z.literal("apply"), layout: LAYOUT }),
+  z.strictObject({ action: z.literal("conflicts") }),
+  z.strictObject({
+    action: z.literal("show"),
+    path: z.string().trim().min(1),
+    version: VERSION,
+    layout: LAYOUT,
+  }),
+  z.strictObject({ action: z.literal("finish"), rehome: REHOME }),
+]);
 
 /** Keeps a tool result readable: long lists are cut and say so. */
 const capped = <T>(list: readonly T[], limit = 40) =>
@@ -237,22 +248,13 @@ export function registerWorldUpdate(
     name: "world_update",
     label: "World Update",
     description:
-      "Bring this world up to the newer release of its world the user downloaded (Settings → Updates → World). Read the world-update skill (skills_read) before `apply`, every update: it says what to ask the user and when to stop. `check` shows what the release would change (`areas` says what kind of files, `ask` which choices the user must make, `next` what to do; `version.notes` is the creator's release notes); `apply` (clock paused) merges the release in, keeping what play wrote; `conflicts` lists what both sides changed; `show` reads a file as the new release has it, as the world's old version had it (a page since moved to a new folder is found where it was), or as `apply` would write it, play's changes and all (`version`: new, old or update); `finish` checks the map, moves anyone left somewhere that no longer exists and closes the update. There is no undo here: the way back, before or after `finish`, is the user loading the save they made before the update (`check` and `apply` say whether there is one; Saves, beside the clock). `layout`: keep the user's arranged map positions or reset to the creator's. `rehome`: move only stranded characters, or everyone home.",
-    parameters: {
-      type: "object",
-      properties: {
-        action: { type: "string", enum: [...ACTIONS] },
-        layout: { type: "string", enum: ["keep", "reset"] },
-        rehome: { type: "string", enum: ["stale", "all"] },
-        path: { type: "string" },
-        version: { type: "string", enum: ["new", "old", "update"] },
-      },
-      required: ["action"],
-      additionalProperties: false,
-    },
+      "Bring this world up to the newer release of its world the user downloaded (Settings → Updates → World). Read the world-update skill (skills_read) before `apply`, every update: it says what to ask the user and when to stop. `check` shows what the release would change (`areas` says what kind of files, `ask` which choices the user must make, `next` what to do; `version.notes` is the creator's release notes); `apply` (clock paused) merges the release in, keeping what play wrote; `conflicts` lists what both sides changed; `show` reads a file as the new release has it, as the world's old version had it (a page since moved to a new folder is found where it was), or as `apply` would write it, play's changes and all (`version`: new, old or update); `finish` checks the map, moves anyone left somewhere that no longer exists and closes the update. There is no undo here: the way back, before or after `finish`, is the user loading the save they made before the update (`check` and `apply` say whether there is one; Saves, beside the clock). `layout` on `check` and `apply` keeps the user's arranged map positions or resets to the creator's. `show` requires `path` and optionally takes `version` (`new` by default; `update` previews the merged result and may use `layout`). `finish` optionally takes `rehome`: `stale` (the default) moves only stranded characters; `all` moves everyone home.",
+    parameters: z.toJSONSchema(WORLD_UPDATE_PARAMS),
     async execute(_id: string, input: unknown) {
-      const params = PARAMS.parse(input);
-      const { action, layout, rehome } = params;
+      const params = WORLD_UPDATE_PARAMS.parse(input);
+      const { action } = params;
+      const layout = "layout" in params ? params.layout : "keep";
+      const rehome = "rehome" in params ? params.rehome : "stale";
       const world = live();
       const git = repo();
       const open = readReport(world);

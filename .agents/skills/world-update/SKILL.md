@@ -20,12 +20,27 @@ met, the user's own edits and map layout.
 
 `world_update` does the mechanical work across thousands of files. Your job is
 the judgment: explaining the update, settling the choices with the user,
-resolving what doesn't merge, and checking the result. `show` reads any file as
-the new release has it, or as this world's old version had it.
+resolving what doesn't merge, and checking the result. `show` reads a file as the new release has it, as this world's old version
+had it, or as the update would write it.
 
 Read this whole skill at the start of every update, even if you've done one
 before: each version brings different changes and needs its own choices, and
 working from memory of the last one goes wrong.
+
+## Tool arguments
+
+Choose the action first; each action accepts only its own arguments:
+
+- `check`: optional `layout` (`keep` by default).
+- `apply`: optional `layout` (`keep` by default).
+- `conflicts`: no other arguments.
+- `show`: required non-empty `path`; optional `version` (`new` by
+  default: `new`, `old`, or `update`). `layout` is only relevant when
+  previewing `version: "update"`.
+- `finish`: optional `rehome` (`stale` by default: `stale` or `all`).
+
+Do not attach `path` or `version` to actions other than `show`, or
+`rehome` to actions other than `finish`.
 
 ## Keep a job file
 
@@ -124,9 +139,9 @@ Ask the user once how characters should experience the update:
 
 1. Read your job file if it exists, then run `world_update` with
    `action: "check"`. It changes nothing.
-2. Read `shared/wiki/INDEX.md` here, and the new release's with `world_update`
-   `show` (`path: "shared/wiki/INDEX.md"`), to see how the world has changed in
-   the creator's words.
+2. Read `shared/wiki/INDEX.md` here, and the new release's with
+   `world_update` (`action: "show", path: "shared/wiki/INDEX.md"`), to see how
+   the world has changed in the creator's words.
 3. Look at the check:
    - `upToDate: true`: no newer version is downloaded. If the user expects one,
      ask them to download it in Settings → Updates → World, which shows its size
@@ -189,8 +204,8 @@ Ask the user once how characters should experience the update:
    time runs, and no time may pass while the world changes. Never start it again
    yourself: when the update is done it stays paused, and starting time, which
    costs money, is the user's call.
-2. `world_update` with `action: "apply"` and the chosen `layout`. It merges the
-   release into the world's files. You have no undo of your own: the way back is
+2. `world_update` with `action: "apply"` and the chosen `layout`. It merges
+   the release into the world's files. You have no undo of your own: the way back is
    the user's save (below).
 
 ## 3. Resolve, then ask what only the user can say
