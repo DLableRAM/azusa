@@ -21,6 +21,8 @@ import { Desires } from "./desires";
 import { usePresence } from "./presence";
 import { RightNow } from "./right-now";
 import {
+  CharacterAutoresolveSection,
+  CharacterAutoresolveSummary,
   CharacterContextSection,
   CharacterContextSummary,
   CharacterModelSection,
@@ -52,6 +54,7 @@ export function CharacterFolds({
   const t = useTranslations("characters.detail");
   const { hasPermission } = useAccess();
   const runsOnModel = useRunsOnModel({ id });
+  const { resolved } = useSources();
   const { byId } = useCharacters();
   const entity: EntityRef = { kind: "character", id };
   const folds: FoldSpec[] = [
@@ -78,6 +81,16 @@ export function CharacterFolds({
             title: t("folds.recent"),
             Section: CharacterRecentSection,
             Summary: CharacterRecentSummary,
+          },
+        ]
+      : []),
+    ...(hasPermission("manage") && resolved.stage === "live" && !yours
+      ? [
+          {
+            value: "autoresolve",
+            title: t("folds.autoresolve"),
+            Section: CharacterAutoresolveSection,
+            Summary: CharacterAutoresolveSummary,
           },
         ]
       : []),
