@@ -158,6 +158,7 @@ export function createStage(
   store: StageStore,
   config: StageConfig,
   index: PlayerIndex = {},
+  changed?: (id: string) => void,
 ): Stage {
   const startsOnstage = (id: string): boolean =>
     config.defaultOnstage || config.cast.includes(id);
@@ -220,6 +221,7 @@ export function createStage(
           ...(previous ?? { onstage: startsOnstage(id), since: at }),
           allowAutoresolve: allowed,
         });
+        changed?.(id);
         return previous;
       }),
     isPlayed: async (id) => Boolean((await store.lookup(id))?.playedBy),
@@ -260,6 +262,7 @@ export function createStage(
             : {}),
         });
         if (person) (await players()).set(person.id, id);
+        changed?.(id);
         return previous;
       }),
     setPlayer: (id, person, at) =>
@@ -281,6 +284,7 @@ export function createStage(
         });
         if (previous?.playedBy) byPerson.delete(previous.playedBy);
         if (person) byPerson.set(person.id, id);
+        changed?.(id);
         return previous;
       }),
     setActivity: (id, activity) =>
