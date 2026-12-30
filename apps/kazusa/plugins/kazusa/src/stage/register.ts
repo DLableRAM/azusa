@@ -11,7 +11,10 @@ import {
 } from "./stage.ts";
 
 /** Opens the `"stage"` store. Every registration reads the same records. */
-export function registerStage(api: OpenClawPluginApi): Stage {
+export function registerStage(
+  api: OpenClawPluginApi,
+  changed?: (id: string) => void,
+): Stage {
   return createStage(
     cachedStore(
       "stage",
@@ -22,6 +25,7 @@ export function registerStage(api: OpenClawPluginApi): Stage {
     ),
     STAGE_CONFIG.parse(api.pluginConfig?.stage ?? {}),
     sharedPlayerIndex(),
+    changed,
   );
 }
 
