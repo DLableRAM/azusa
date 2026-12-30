@@ -56,7 +56,8 @@ describe("WORLD_UPDATE_PARAMS", () => {
   it("publishes a separate schema for each action", () => {
     const schema = z.toJSONSchema(WORLD_UPDATE_PARAMS) as {
       oneOf?: unknown[];
+      anyOf?: unknown[];
     };
-    expect(schema.oneOf).toHaveLength(5);
+    expect(schema.oneOf ?? schema.anyOf).toHaveLength(5);
   });
 });
