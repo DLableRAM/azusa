@@ -83,11 +83,6 @@ export function createAutoresolveCoordinator(deps: {
           Math.max(deps.now(), messages[messages.length - 1]!.at),
         );
         if (!record) { await replay(chatId); return; }
-        const eligibleAfter = closedHuddle ? await deps.lifecycle.eligibleParticipants(chatId, state.participants) : await deps.lifecycle.eligible(chatId);
-        if (!eligibleAfter) {
-          await replay(chatId, "eligibility-lost-after-resolution");
-          return;
-        }
         if (closedHuddle) for (const delivery of state.deliveries) settledHuddleMessages.add(delivery.id);
         else await deps.messaging.postInteractionSummary(record);
         pending.delete(chatId);

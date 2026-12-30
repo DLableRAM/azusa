@@ -32,6 +32,13 @@ export function createAutoresolveLifecycle(
   const eligibleParticipants = async (chatId: string, participants: readonly string[]): Promise<boolean> => {
     if (!deps.enabled() || deps.externallyLinked(chatId)) return false;
     if (!FIRST_PARTY_CHAT.test(chatId) || participants.length < 2) return false;
+    const current = await deps.messaging.membersOf(chatId);
+    if (chatId.startsWith("huddle:")) {
+      // A closed encounter has no current members; a still-open one may only
+      // have lost original participants, never gained a new participant.
+      if (current.some((id) => !participants.includes(id))) return false;
+    } else if (current.length !== participants.length ||
+      current.some((id) => !participants.includes(id))) return false;
     const cast = deps.cast();
     if (participants.some((id) => !cast.has(id))) return false;
     const simulated = await Promise.all(
@@ -42,7 +49,8 @@ export function createAutoresolveLifecycle(
     );
     return simulated.every(Boolean);
   };
-  const eligible = async (chatId: string): Promise<boolean> => eligibleParticipants(chatId, await deps.messaging.membersOf(chatId));
+  const eligible = async (chatId: string): Promise<boolean> =>
+    eligibleParticipants(chatId, await deps.messaging.membersOf(chatId));
 
   return {
     eligible,

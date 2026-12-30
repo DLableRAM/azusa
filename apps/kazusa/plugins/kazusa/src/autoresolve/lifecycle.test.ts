@@ -53,6 +53,8 @@ describe("autoresolve lifecycle", () => {
     const closed = setup({ participants: [] });
     await expect(closed.lifecycle.eligibleParticipants(closed.chatId, ["aru", "mio"])).resolves.toBe(true);
     await expect(closed.lifecycle.eligibleParticipants(closed.chatId, ["aru", "human:player"])).resolves.toBe(false);
+    const joined = setup({ participants: ["aru", "mio", "human:player"] });
+    await expect(joined.lifecycle.eligibleParticipants(joined.chatId, ["aru", "mio"])).resolves.toBe(false);
   });
 
   it("requires at least two current cast participants", async () => {
