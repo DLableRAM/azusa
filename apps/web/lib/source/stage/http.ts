@@ -1,4 +1,9 @@
-import { StageResponseSchema, type StageResponse } from "@kazusa/client";
+import {
+  CharacterAutoresolveResponseSchema,
+  StageResponseSchema,
+  type CharacterAutoresolveResponse,
+  type StageResponse,
+} from "@kazusa/client";
 import { buildUrl, postJson } from "../http";
 
 /** Sends characters off or brings them back, a whole group in one request. */
@@ -18,10 +23,7 @@ export async function setStage(
 export async function setCharacterAutoresolve(
   id: string,
   allowAutoresolve: boolean,
-): Promise<import("@kazusa/client").CharacterAutoresolveResponse> {
-  const {
-    CharacterAutoresolveResponseSchema,
-  } = await import("@kazusa/client");
+): Promise<CharacterAutoresolveResponse> {
   return CharacterAutoresolveResponseSchema.parse(
     await postJson<unknown>(buildUrl("/kazusa/character/autoresolve"), {
       id,
