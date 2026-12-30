@@ -853,6 +853,7 @@ describe("making and deleting a character", () => {
 });
 
 
+describe("character autoresolve endpoint", () => {
   it("changes a character's autoresolve preference and broadcasts the status", async () => {
     const routes = new Map<
       string,
@@ -944,3 +945,4 @@ describe("making and deleting a character", () => {
       }),
     );
   });
+});
