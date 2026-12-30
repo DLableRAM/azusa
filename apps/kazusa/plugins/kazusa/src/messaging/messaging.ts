@@ -366,6 +366,9 @@ export function clientMessage(
     ...(delivery.params.type === "voice" && delivery.params.voice
       ? { type: "voice", voice: delivery.params.voice }
       : {}),
+    ...(delivery.params.type === "summary" && delivery.params.summary
+      ? { type: "summary", summary: delivery.params.summary }
+      : {}),
     ...(delivery.params.face
       ? { face: { name: delivery.params.face.name } }
       : {}),
@@ -414,6 +417,7 @@ export interface MessagingDeps {
   ) => Promise<string>;
   readonly publish: (copy: MessageCopy) => Promise<void>;
   readonly receive: (agentId: string, stimulus: Stimulus) => Promise<void>;
+  readonly defer?: (delivery: MessageDelivery, copy: MessageCopy) => Promise<boolean>;
   readonly warn: (message: string) => void;
   /**
    * Where a participant stands now, or `undefined` while traveling. Huddles
@@ -2003,6 +2007,47 @@ export class Messaging {
     return (await this.deps.nameOf?.(id)) ?? id;
   }
 
+  /** Persist a shared summary without waking participant brains. */
+  async postInteractionSummary(record: import("../interactions/records.ts").InteractionRecord): Promise<void> {
+    await this.serial.enqueue("messages", async () => {
+      await this.init();
+      this.assertCurrent();
+      const target = [...this.chats.values()].find((chat) =>
+        chat.members.length === record.participants.length &&
+        chat.members.every((id) => record.participants.includes(id)),
+      );
+      if (!target) throw new Error("Cannot publish an interaction summary after chat membership changed.");
+      const sender = record.participants[0]!;
+      const requestId = "autoresolve:" + record.id;
+      const id = messagingId([sender, requestId]);
+      if (this.deliveries.has(id) || (await this.deps.store.lookup(id))) return;
+      await this.accept(sender, await this.nameOf(sender), target, id, {
+        sessionKey: chatSummary(target, sender).sessionKey,
+        text: record.summary,
+        type: "summary",
+        summary: { recordId: record.id, ...(record.continuedFrom ? { continuedFrom: record.continuedFrom } : {}) },
+        requestId,
+      });
+      await this.projectChats();
+      await this.flushLedgers();
+    });
+    this.notify();
+    this.scheduleRetry();
+  }
+
+  /** Re-admit deferred dialogue to ordinary Perception after eligibility is lost. */
+  async replayDeferred(deliveries: readonly MessageDelivery[]): Promise<void> {
+    for (const delivery of deliveries) for (const copy of delivery.copies) {
+      if (copy.role !== "user") continue;
+      await this.deps.receive(copy.agentId, {
+        id: delivery.id, sessionKey: copy.sessionKey, sender: delivery.sender,
+        senderName: delivery.senderName, text: heardAs(delivery.params), timestamp: delivery.timestamp,
+        ...(delivery.byPlayer ? { byPlayer: true, oneToOne: delivery.audience.every((id) => id === delivery.sender || id === copy.agentId) } : {}),
+        ...(delivery.chatId.startsWith("huddle:") && this.deps.store.linesUpTo(delivery.chatId, delivery.sequence) <= OPENING_LINES ? { opening: true } : {}),
+      });
+    }
+  }
+
   /**
    * Tells a chat, in the actor's own voice, that its membership changed ("_adds
    * Natsu_", "_leaves_"). `chat` is the audience: as it was for anyone going,
@@ -3514,6 +3559,11 @@ export class Messaging {
       });
     }
     this.assertCurrent();
+    if (delivery.params.type === "summary") {
+      if (copy.role === "user" && !copy.notified)
+        await this.serial.enqueue("messages", async () => { await this.updateCopy(delivery, copy, { notified: true }); });
+      return;
+    }
     if (copy.role === "assistant") await this.awaitAnswer(delivery, copy);
     // A line they already read by opening the chat (`readChat`) is not news.
     if (copy.role === "user" && !copy.notified && copy.readAt !== undefined)
@@ -3521,6 +3571,11 @@ export class Messaging {
         await this.updateCopy(delivery, copy, { notified: true });
       });
     else if (copy.role === "user" && !copy.notified) {
+      const deferred = await this.deps.defer?.(delivery, copy).catch(() => false) ?? false;
+      if (deferred) {
+        await this.serial.enqueue("messages", async () => { await this.updateCopy(delivery, copy, { notified: true }); });
+        return;
+      }
       await this.deps.receive(copy.agentId, {
         id: delivery.id,
         sessionKey: copy.sessionKey,

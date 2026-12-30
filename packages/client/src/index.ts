@@ -51,7 +51,8 @@ export const ChatMessageSchema = z.object({
    * picture is one a person sent (`POST /kazusa/sent-picture/send`). A voice
    * message is one a character said into their phone: `text` is what they say.
    */
-  type: z.enum(["speech", "action", "sticker", "picture", "voice"]).optional(),
+  type: z.enum(["speech", "action", "sticker", "picture", "voice", "summary"]).optional(),
+  summary: z.object({ recordId: z.string(), continuedFrom: z.string().optional() }).optional(),
   /** Stickers only: its name in the sender's set and where to load it. */
   sticker: z.object({ name: z.string(), url: z.string() }).optional(),
   /** Pictures only: where to load it. */

@@ -1,0 +1,121 @@
+import { KeyedAsyncQueue } from "openclaw/plugin-sdk/core";
+import type { MessageCopy, MessageDelivery, Messaging } from "../messaging/messaging.ts";
+import type { InteractionRecords } from "../interactions/records.ts";
+import type { InteractionResolver } from "./resolver.ts";
+import type { AutoresolveLifecycle } from "./lifecycle.ts";
+
+interface PendingInteraction {
+  readonly chatId: string;
+  readonly participants: readonly string[];
+  readonly candidate: Awaited<ReturnType<InteractionRecords["begin"]>>;
+  readonly deliveries: MessageDelivery[];
+  timer?: NodeJS.Timeout;
+}
+
+export interface AutoresolveCoordinator {
+  defer(delivery: MessageDelivery, copy: MessageCopy): Promise<boolean>;
+  invalidate(chatId: string): Promise<void>;
+  invalidateAll(): Promise<void>;
+}
+
+const QUIET_MS = 20_000;
+
+/** Buffers shared dialogue, then either commits a summary or replays every line. */
+export function createAutoresolveCoordinator(deps: {
+  readonly records: InteractionRecords;
+  readonly messaging: Messaging;
+  readonly lifecycle: AutoresolveLifecycle;
+  readonly resolver: InteractionResolver;
+  readonly now: () => number;
+  readonly nameOf: (id: string) => Promise<string>;
+  readonly log: (message: string) => void;
+  readonly warn: (message: string) => void;
+}): AutoresolveCoordinator {
+  const queue = new KeyedAsyncQueue();
+  const pending = new Map<string, PendingInteraction>();
+
+  const replay = async (chatId: string): Promise<void> => {
+    const state = pending.get(chatId);
+    if (!state) return;
+    pending.delete(chatId);
+    if (state.timer) clearTimeout(state.timer);
+    await deps.records.invalidate(chatId);
+    await deps.messaging.replayDeferred(state.deliveries);
+    deps.log("autoresolve fallback chat=" + chatId + " reason=eligibility-lost");
+  };
+
+  const finish = async (chatId: string): Promise<void> => {
+    await queue.enqueue("autoresolve:" + chatId, async () => {
+      const state = pending.get(chatId);
+      if (!state) return;
+      if (!(await deps.lifecycle.eligible(chatId))) { await replay(chatId); return; }
+      try {
+        const participants = await Promise.all(state.participants.map(async (id) => ({ id, name: await deps.nameOf(id) })));
+        const messages = state.deliveries.map((delivery) => ({
+          speakerId: delivery.sender, speakerName: delivery.senderName,
+          text: delivery.params.text, at: delivery.timestamp,
+        }));
+        const previous = state.candidate.continuedFrom
+          ? await deps.records.lookup(state.candidate.continuedFrom) : undefined;
+        const record = await deps.resolver.resolve(
+          state.candidate,
+          { participants, messages, ...(previous ? { previous } : {}) },
+          Math.max(deps.now(), messages[messages.length - 1]!.at),
+        );
+        if (!record) { await replay(chatId); return; }
+        await deps.messaging.postInteractionSummary(record);
+        pending.delete(chatId);
+        deps.log("autoresolve resolved chat=" + chatId + " record=" + record.id + " lines=" + messages.length);
+      } catch (error) {
+        deps.warn("Autoresolve failed for " + chatId + ": " + String(error));
+        await replay(chatId);
+      }
+    });
+  };
+
+  const schedule = (state: PendingInteraction): void => {
+    if (state.timer) clearTimeout(state.timer);
+    state.timer = setTimeout(() => {
+      void finish(state.chatId).catch((error: unknown) =>
+        deps.warn("Autoresolve completion failed for " + state.chatId + ": " + String(error)),
+      );
+    }, QUIET_MS);
+    state.timer.unref();
+  };
+
+  return {
+    defer: (delivery, copy) => queue.enqueue("autoresolve:" + delivery.chatId, async () => {
+      if (copy.role !== "user") return false;
+      if (delivery.byPlayer || !(await deps.lifecycle.eligible(delivery.chatId))) {
+        await replay(delivery.chatId);
+        return false;
+      }
+      const participants = [...(await deps.messaging.membersOf(delivery.chatId))].sort();
+      let state = pending.get(delivery.chatId);
+      if (state && (state.participants.length !== participants.length ||
+          state.participants.some((id, index) => id !== participants[index]))) {
+        await replay(delivery.chatId);
+        state = undefined;
+      }
+      if (!state) {
+        const prior = await deps.records.forParticipant(participants[0]!, 50);
+        const previous = prior.find((record) => record.participants.length === participants.length &&
+          record.participants.every((id, index) => id === participants[index]));
+        const candidate = await deps.records.begin({
+          chatId: delivery.chatId, participants, at: delivery.timestamp,
+          ...(previous ? { continuedFrom: previous.id } : {}),
+        });
+        state = { chatId: delivery.chatId, participants, candidate, deliveries: [] };
+        pending.set(delivery.chatId, state);
+        deps.log("autoresolve waiting chat=" + delivery.chatId + " participants=" + participants.length);
+      }
+      if (!state.deliveries.some((item) => item.id === delivery.id)) state.deliveries.push(delivery);
+      schedule(state);
+      return true;
+    }),
+    invalidate: (chatId) => queue.enqueue("autoresolve:" + chatId, async () => replay(chatId)),
+    invalidateAll: async () => {
+      for (const chatId of [...pending.keys()]) await replay(chatId);
+    },
+  };
+}
