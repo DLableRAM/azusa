@@ -808,6 +808,10 @@ export default definePluginEntry({
       messaging,
       broadcaster,
       stage,
+      now: async () => {
+        await clock.init();
+        return clock.time();
+      },
       setOnstage,
       stopTurn: (id) => stopBrainRuns(id, "they were deleted"),
       removePage: memory.removePage,
