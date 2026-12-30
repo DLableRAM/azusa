@@ -1733,6 +1733,8 @@ export type ContextSettingsSavePayload = z.infer<
 
 /** How the whole world's characters are simulated. */
 export const SimulationSettingsSchema = z.object({
+  /** Whether eligible NPC-to-NPC interactions may use autoresolve. */
+  autoresolveEnabled: z.boolean(),
   /**
    * Hours of world time without hearing from a player before a character slows
    * down; `"never"` keeps everyone at full pace.
@@ -1968,6 +1970,8 @@ export const CharacterStatusSchema = z.object({
    * Texts to them wait (counted in `queued`) until they come back.
    */
   onstage: z.boolean(),
+  /** Whether NPC interactions involving this character may be autoresolved. */
+  allowAutoresolve: z.boolean().default(true),
   /**
    * Sim time they went offstage, when known. Their desires stand still from
    * then: clients compute levels at this moment, not now.
@@ -2045,6 +2049,22 @@ export const StageResponseSchema = z.object({
   statuses: z.record(z.string(), CharacterStatusSchema),
 });
 export type StageResponse = z.infer<typeof StageResponseSchema>;
+
+/** POST /kazusa/character/autoresolve. Changes one character's preference. */
+export const CharacterAutoresolvePayloadSchema = z.object({
+  id: z.string().min(1),
+  allowAutoresolve: z.boolean(),
+});
+export type CharacterAutoresolvePayload = z.infer<
+  typeof CharacterAutoresolvePayloadSchema
+>;
+
+export const CharacterAutoresolveResponseSchema = z.object({
+  status: CharacterStatusSchema,
+});
+export type CharacterAutoresolveResponse = z.infer<
+  typeof CharacterAutoresolveResponseSchema
+>;
 
 /**
  * POST /kazusa/player. Who the person plays: a character, or `null` to watch.
