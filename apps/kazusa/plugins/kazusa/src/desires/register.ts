@@ -16,9 +16,6 @@ import {
   resumeAfter,
   startEffects,
   stateOf,
-  isUnchanged,
-  targetOf,
-  transitions,
   type DesireRecord,
   type DesireStore,
 } from "./desires.ts";
