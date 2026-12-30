@@ -637,7 +637,7 @@ export default definePluginEntry({
       messaging.onEvent((event) => {
         if (event.type === "chats") {
           // Membership changes invalidate any text chat or huddle candidate.
-          void autoresolveCoordinator?.invalidate(event.chatId);
+          void autoresolveCoordinator?.membershipChanged(event.chatId);
           void (
             autoresolveLifecycle?.invalidate(event.chatId) ??
             interactionRecords.invalidate(event.chatId)

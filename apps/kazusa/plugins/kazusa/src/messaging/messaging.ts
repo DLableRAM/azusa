@@ -2008,7 +2008,10 @@ export class Messaging {
   }
 
   /** Persist a shared summary without waking participant brains. */
-  async postInteractionSummary(record: import("../interactions/records.ts").InteractionRecord): Promise<void> {
+  async postInteractionSummary(
+    record: import("../interactions/records.ts").InteractionRecord,
+    recipients?: readonly string[],
+  ): Promise<void> {
     await this.serial.enqueue("messages", async () => {
       await this.init();
       this.assertCurrent();
@@ -2018,11 +2021,11 @@ export class Messaging {
             chat.members.length === record.participants.length &&
             chat.members.every((id) => record.participants.includes(id)),
           );
-      if (!target || target.members.length !== record.participants.length ||
-          !target.members.every((id) => record.participants.includes(id)))
+      if (!target || !record.participants.every((id) => target.members.includes(id)) ||
+          (recipients && recipients.some((id) => !target.members.includes(id))))
         throw new Error("Cannot publish an interaction summary after chat membership changed.");
       const sender = record.participants[0]!;
-      const requestId = "autoresolve:" + record.id;
+      const requestId = "autoresolve:" + record.id + (recipients?.length ? ":" + [...recipients].sort().join(",") : "");
       const id = messagingId([sender, requestId]);
       if (this.deliveries.has(id) || (await this.deps.store.lookup(id))) return;
       await this.accept(sender, await this.nameOf(sender), target, id, {
@@ -2031,7 +2034,7 @@ export class Messaging {
         type: "summary",
         summary: { recordId: record.id, ...(record.continuedFrom ? { continuedFrom: record.continuedFrom } : {}) },
         requestId,
-      });
+      }, undefined, false, recipients);
       await this.projectChats();
       await this.flushLedgers();
     });

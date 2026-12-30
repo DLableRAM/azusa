@@ -16,6 +16,7 @@ export interface AutoresolveCoordinator {
   defer(delivery: MessageDelivery, copy: MessageCopy): Promise<boolean>;
   invalidate(chatId: string): Promise<void>;
   invalidateAll(): Promise<void>;
+  membershipChanged(chatId: string): Promise<void>;
 }
 
 const QUIET_MS = 20_000;
@@ -99,8 +100,8 @@ export function createAutoresolveCoordinator(deps: {
       }
       if (!state) {
         const prior = await deps.records.forParticipant(participants[0]!, 50);
-        const previous = prior.find((record) => record.participants.length === participants.length &&
-          record.participants.every((id, index) => id === participants[index]));
+        const previous = prior.find((record) => record.chatId === delivery.chatId &&
+          record.participants.some((id) => participants.includes(id)));
         const candidate = await deps.records.begin({
           chatId: delivery.chatId, participants, at: delivery.timestamp,
           ...(previous ? { continuedFrom: previous.id } : {}),
@@ -116,6 +117,21 @@ export function createAutoresolveCoordinator(deps: {
     invalidate: (chatId) => queue.enqueue("autoresolve:" + chatId, async () => replay(chatId)),
     invalidateAll: async () => {
       for (const chatId of [...pending.keys()]) await replay(chatId);
+    },
+    membershipChanged: async (chatId) => {
+      await queue.enqueue("autoresolve:" + chatId, async () => {
+        await replay(chatId);
+        const members = await deps.messaging.membersOf(chatId);
+        if (members.length < 2) return;
+        const histories = await Promise.all(members.map((id) => deps.records.forParticipant(id, 100)));
+        const previous = histories.flat().filter((record) => record.chatId === chatId)
+          .sort((a, b) => b.closedAt - a.closedAt)[0];
+        if (!previous) return;
+        const newcomers = members.filter((id) => !previous.participants.includes(id));
+        if (!newcomers.length) return;
+        await deps.messaging.postInteractionSummary(previous, newcomers);
+        deps.log("autoresolve handoff chat=" + chatId + " newcomers=" + newcomers.length);
+      });
     },
   };
 }
