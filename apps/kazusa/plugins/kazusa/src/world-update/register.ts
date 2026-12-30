@@ -37,7 +37,7 @@ const VERSION = z.enum(["new", "old", "update"]).default("new");
  * Keep each action's inputs beside that action: the model cannot accidentally
  * attach a file path to `finish`, or a rehome choice to `check`.
  */
-const PARAMS = z.discriminatedUnion("action", [
+export const WORLD_UPDATE_PARAMS = z.discriminatedUnion("action", [
   z.strictObject({ action: z.literal("check"), layout: LAYOUT }),
   z.strictObject({ action: z.literal("apply"), layout: LAYOUT }),
   z.strictObject({ action: z.literal("conflicts") }),
@@ -251,7 +251,7 @@ export function registerWorldUpdate(
       "Bring this world up to the newer release of its world the user downloaded (Settings → Updates → World). Read the world-update skill (skills_read) before `apply`, every update: it says what to ask the user and when to stop. `check` shows what the release would change (`areas` says what kind of files, `ask` which choices the user must make, `next` what to do; `version.notes` is the creator's release notes); `apply` (clock paused) merges the release in, keeping what play wrote; `conflicts` lists what both sides changed; `show` reads a file as the new release has it, as the world's old version had it (a page since moved to a new folder is found where it was), or as `apply` would write it, play's changes and all (`version`: new, old or update); `finish` checks the map, moves anyone left somewhere that no longer exists and closes the update. There is no undo here: the way back, before or after `finish`, is the user loading the save they made before the update (`check` and `apply` say whether there is one; Saves, beside the clock). `layout`: keep the user's arranged map positions or reset to the creator's. `rehome`: move only stranded characters, or everyone home.",
     parameters: z.toJSONSchema(PARAMS),
     async execute(_id: string, input: unknown) {
-      const params = PARAMS.parse(input);
+      const params = WORLD_UPDATE_PARAMS.parse(input);
       const { action } = params;
       const layout = "layout" in params ? params.layout : "keep";
       const rehome = "rehome" in params ? params.rehome : "stale";
