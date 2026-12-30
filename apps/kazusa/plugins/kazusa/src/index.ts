@@ -33,7 +33,7 @@ import { registerContextEngine, turnChats } from "./context-engine/register.ts";
 import { brainRequest } from "./memory/retrieve.ts";
 import { registerContextHttp } from "./context-engine/http.ts";
 import { registerSimulation, simulationNow } from "./simulation/settings.ts";
-import { createInteractionRecords, type InteractionRecord } from "./interactions/records.ts";
+import { sharedInteractionRecords, type InteractionRecord } from "./interactions/records.ts";
 import { createAutoresolveLifecycle, type AutoresolveLifecycle } from "./autoresolve/lifecycle.ts";
 import { directDecisions } from "./decisions/direct.ts";
 import {
@@ -205,10 +205,21 @@ export default definePluginEntry({
       }),
     );
 
-    const interactionRecords = createInteractionRecords(cachedStore("interactions", api.runtime.state.openKeyedStore<InteractionRecord>({ namespace: "interactions", retention: "retained" })));
+    const interactionRecords = sharedInteractionRecords(
+      cachedStore(
+        "interactions",
+        api.runtime.state.openKeyedStore<InteractionRecord>({
+          namespace: "interactions",
+          retention: "retained",
+        }),
+      ),
+    );
     let autoresolveLifecycle: AutoresolveLifecycle | undefined;
     const invalidateAllInteractions = () => {
-      void (autoresolveLifecycle?.invalidateAll() ?? interactionRecords.invalidateAll()).catch((error: unknown) => api.logger.warn("Autoresolve invalidation failed: " + String(error)));
+      void (autoresolveLifecycle?.invalidateAll() ?? interactionRecords.invalidateAll()).catch(
+        (error: unknown) =>
+          api.logger.warn("Autoresolve invalidation failed: " + String(error)),
+      );
     };
     const stage = registerStage(api, invalidateAllInteractions);
     // Everyone who plays and whom; read once at start-up so a stream's events
@@ -621,7 +632,12 @@ export default definePluginEntry({
       messaging.onEvent((event) => {
         if (event.type === "chats") {
           if (event.chatId.startsWith("huddle:")) {
-            void (autoresolveLifecycle?.invalidate(event.chatId) ?? interactionRecords.invalidate(event.chatId)).catch((error: unknown) => api.logger.warn("Autoresolve invalidation failed: " + String(error)));
+            void (
+              autoresolveLifecycle?.invalidate(event.chatId) ??
+              interactionRecords.invalidate(event.chatId)
+            ).catch((error: unknown) =>
+              api.logger.warn("Autoresolve invalidation failed: " + String(error)),
+            );
           }
           return;
         }
@@ -637,7 +653,12 @@ export default definePluginEntry({
     );
     registerWelcome(api, messaging, milestones);
     // Groups linked to Discord channels: guests in, the group's lines out.
-    const bridges = registerBridges(api, { messaging, players, absence, pictures: sentPictures });
+    const bridges = registerBridges(api, {
+      messaging,
+      players,
+      absence,
+      pictures: sentPictures,
+    });
     autoresolveLifecycle = createAutoresolveLifecycle({
       records: interactionRecords,
       messaging,
