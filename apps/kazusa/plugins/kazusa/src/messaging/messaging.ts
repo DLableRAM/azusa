@@ -2036,7 +2036,7 @@ export class Messaging {
         type: "summary",
         summary: { recordId: record.id, ...(record.continuedFrom ? { continuedFrom: record.continuedFrom } : {}) },
         requestId,
-      }, undefined, false, recipients);
+      }, undefined, false, recipients ?? record.participants);
       await this.projectChats();
       await this.flushLedgers();
     });
