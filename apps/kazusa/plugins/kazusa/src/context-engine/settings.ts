@@ -21,7 +21,11 @@ const scopeKey = (agentId?: string): string =>
   agentId === undefined ? WORLD_KEY : `agent:${agentId}`;
 
 /** The world's alone: one queue for the whole cast. */
-const WORLD_ONLY = ["maxConcurrentBrains", "answerPlayersFirst"] as const;
+const WORLD_ONLY = [
+  "maxConcurrentBrains",
+  "answerPlayersFirst",
+  "prioritizeDiscordGuests",
+] as const;
 
 /**
  * The settings a scope can choose, as the plugin config sets them: the context
@@ -43,6 +47,7 @@ export function contextSettingsBase(
     placesLimit: location.listLimit,
     maxConcurrentBrains: perception.maxConcurrentBrains,
     answerPlayersFirst: perception.answerPlayersFirst,
+    prioritizeDiscordGuests: perception.prioritizeDiscordGuests,
   };
 }
 
