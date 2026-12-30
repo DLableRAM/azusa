@@ -127,6 +127,7 @@ describe("registerCharactersHttp", () => {
       stage: {
         isOnstage: vi.fn(async () => true),
         lookup: vi.fn(async () => undefined),
+        setAutoresolve: vi.fn(async () => undefined),
       },
       setOnstage: vi.fn(async () => {}),
       stopTurn: vi.fn(),
@@ -296,6 +297,7 @@ describe("registerCharactersHttp", () => {
       stage: {
         isOnstage: async () => true,
         lookup: async () => undefined,
+        setAutoresolve: vi.fn(async () => undefined),
       },
       setOnstage,
       stopTurn: vi.fn(),
@@ -401,7 +403,11 @@ describe("registerCharactersHttp", () => {
           onEvent: vi.fn(() => () => {}),
         } as never,
         broadcaster: new KazusaRealtimeBroadcaster(),
-        stage: { isOnstage: async () => true, lookup: async () => record },
+        stage: {
+          isOnstage: async () => true,
+          lookup: async () => record,
+          setAutoresolve: vi.fn(async () => undefined),
+        },
         setOnstage: vi.fn(async () => {}),
         stopTurn: vi.fn(),
         removePage: vi.fn(() => []),
@@ -516,6 +522,7 @@ describe("registerCharactersHttp", () => {
             : onstage.has(id)
               ? { onstage: onstage.get(id)!, since: 7 }
               : undefined,
+        setAutoresolve: vi.fn(async () => undefined),
       },
       setOnstage,
       stopTurn: vi.fn(),
@@ -677,6 +684,7 @@ describe("making and deleting a character", () => {
           since: 0,
           ...(playedBy ? { playedBy } : {}),
         }),
+        setAutoresolve: vi.fn(async () => undefined),
       },
       setOnstage,
       stopTurn,
