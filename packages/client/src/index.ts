@@ -1971,7 +1971,7 @@ export const CharacterStatusSchema = z.object({
    */
   onstage: z.boolean(),
   /** Whether NPC interactions involving this character may be autoresolved. */
-  allowAutoresolve: z.boolean().default(true),
+  allowAutoresolve: z.boolean().optional(),
   /**
    * Sim time they went offstage, when known. Their desires stand still from
    * then: clients compute levels at this moment, not now.
