@@ -63,6 +63,8 @@ export interface InteractionRecords {
   }): Promise<InteractionCandidate>;
   /** Invalidates any in-flight attempt for this chat. */
   invalidate(chatId: string): Promise<void>;
+  /** Invalidates every in-flight candidate, e.g. after a world-wide policy change. */
+  invalidateAll(): Promise<void>;
   /**
    * Commits a closed interaction only if its candidate is still current.
    * Returns undefined when membership or lifecycle changed in the meantime.
@@ -141,6 +143,15 @@ export function createInteractionRecords(
         generations.set(chatId, (generations.get(chatId) ?? 0) + 1);
         active.delete(chatId);
       }),
+
+    invalidateAll: async () => {
+      await Promise.all([...active.keys()].map((chatId) =>
+        serial(chatId, async () => {
+          generations.set(chatId, (generations.get(chatId) ?? 0) + 1);
+          active.delete(chatId);
+        }),
+      ));
+    },
 
     commit: (candidate, input, closedAt) =>
       serial(candidate.chatId, async () => {
