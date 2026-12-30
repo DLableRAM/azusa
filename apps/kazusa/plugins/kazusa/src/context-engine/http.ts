@@ -23,6 +23,19 @@ export function registerContextHttp(api: OpenClawPluginApi): void {
   const route = createRouteRegistrar(api);
   const settings = contextSettings(api);
   const base = () => contextSettingsBase(api.pluginConfig);
+  // Restore the retained world choice into the process-wide scheduler on start.
+  void settings
+    .resolve(base())
+    .then(({ effective }) => {
+      sharedBrainSlots().choosePrioritizeDiscordGuests(
+        effective.prioritizeDiscordGuests,
+      );
+    })
+    .catch((error: unknown) => {
+      api.logger.warn(
+        `Context settings: can't restore Discord guest priority: ${String(error)}`,
+      );
+    });
   const unknownAgent = (agentId: string | undefined): boolean =>
     agentId !== undefined &&
     !listAgentIds(currentConfig(api)).includes(agentId);
