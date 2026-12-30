@@ -11,6 +11,7 @@ import { DESIRES_CONFIG } from "./config.ts";
 import {
   anchorAt,
   afterwardsParameter,
+  delayAfterwardsParameter,
   feelingsLine,
   levelsAt,
   resumeAfter,
@@ -178,6 +179,7 @@ describe("desire rendering", () => {
     expect(parameter.additionalProperties.enum).toEqual(
       config.states.map(({ name }) => name),
     );
+    expect(delayAfterwardsParameter(config)).toEqual(parameter);
     expect(parameter.description).toContain(
       "Allowed target states, lowest first: depleted, low, fine, full.",
     );
@@ -318,8 +320,7 @@ describe("registerDesires", () => {
   });
 
   it("accepts an unchanged desire and leaves it out", async () => {
-    // Live: `fine→fine` was rejected by the schema and characters retried
-    // start_task several times.
+    // A target equal to the current state is a no-op, not a validation error.
     const { desireStore, context } = setup();
     const result = await executeStartTask(
       {
