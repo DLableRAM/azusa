@@ -48,6 +48,8 @@ export interface InteractionCandidate {
   readonly chatId: string;
   /** Changes whenever the candidate is replaced or invalidated. */
   readonly generation: number;
+  /** World-wide policy generation captured when this candidate began. */
+  readonly policyGeneration: number;
   readonly participants: readonly string[];
   readonly startedAt: number;
   readonly continuedFrom?: string;
@@ -102,6 +104,7 @@ export function createInteractionRecords(
 ): InteractionRecords {
   const queue = new KeyedAsyncQueue();
   const generations = new Map<string, number>();
+  let policyGeneration = 0;
   const active = new Map<string, InteractionCandidate>();
 
   const serial = <T>(chatId: string, work: () => Promise<T>): Promise<T> =>
@@ -128,6 +131,7 @@ export function createInteractionRecords(
         const candidate: InteractionCandidate = {
           chatId: input.chatId,
           generation,
+          policyGeneration,
           participants,
           startedAt: input.at,
           ...(input.continuedFrom
@@ -145,6 +149,7 @@ export function createInteractionRecords(
       }),
 
     invalidateAll: async () => {
+      policyGeneration += 1;
       await Promise.all([...active.keys()].map((chatId) =>
         serial(chatId, async () => {
           generations.set(chatId, (generations.get(chatId) ?? 0) + 1);
@@ -159,6 +164,7 @@ export function createInteractionRecords(
         if (
           !current ||
           current.generation !== candidate.generation ||
+          candidate.policyGeneration !== policyGeneration ||
           !sameMembers(current.participants, candidate.participants) ||
           !sameMembers(candidate.participants, [...candidate.participants].sort()) ||
           !Number.isFinite(closedAt) ||
