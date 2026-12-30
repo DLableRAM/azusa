@@ -2857,6 +2857,10 @@
         "answerPlayersFirst": {
           "label": "Responder antes a jugadores",
           "hint": "Los personajes que responden a ti u otro jugador adelantan en la cola, más aún en chats uno a uno. Desactivado, todos van por orden de llegada. Quienes ya esperan conservan su puesto."
+        },
+        "prioritizeDiscordGuests": {
+          "label": "Priorizar invitados de Discord",
+          "hint": "Los invitados de Discord sin vincular en chats grupales reciben la misma prioridad en la cola que los jugadores. Esto no los convierte en jugadores del sitio ni cambia su identidad de invitado."
         }
       },
       "units": {
