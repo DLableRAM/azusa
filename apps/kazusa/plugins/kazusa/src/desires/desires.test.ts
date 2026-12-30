@@ -169,15 +169,17 @@ describe("desire rendering", () => {
     const parameter = afterwardsParameter(config) as {
       description: string;
       propertyNames: { enum: string[] };
-      additionalProperties: { enum?: string[] };
+      additionalProperties: { enum: string[] };
     };
     expect(parameter.propertyNames.enum).toEqual(
       config.catalog.map(({ name }) => name),
     );
-    // The pairs are validated, not listed: 16 strings in both task tools.
-    expect(parameter.additionalProperties.enum).toBeUndefined();
+    // The model supplies a target state, not a guessed current→target pair.
+    expect(parameter.additionalProperties.enum).toEqual(
+      config.states.map(({ name }) => name),
+    );
     expect(parameter.description).toContain(
-      "Levels, lowest first: depleted, low, fine, full.",
+      "Allowed target states, lowest first: depleted, low, fine, full.",
     );
     for (const { name, description } of config.catalog) {
       expect(parameter.description).toContain(`${name}: ${description}`);
@@ -280,7 +282,7 @@ describe("registerDesires", () => {
         type: "eating",
         description: "Macarons at the cafe",
         duration: 30,
-        afterwards: { satiety: "fine→full" },
+        afterwards: { satiety: "full" },
       },
       context,
     );
@@ -306,7 +308,7 @@ describe("registerDesires", () => {
     await executeDelayTask(
       {
         minutesLeft: 50,
-        afterwards: { satiety: "fine→full", social: "fine→full" },
+        afterwards: { satiety: "full", social: "full" },
       },
       context,
     );
@@ -324,7 +326,7 @@ describe("registerDesires", () => {
         type: "eating",
         description: "Lunch",
         duration: 30,
-        afterwards: { satiety: "fine→full", social: "fine→fine" },
+        afterwards: { satiety: "full", social: "fine" },
       },
       context,
     );
