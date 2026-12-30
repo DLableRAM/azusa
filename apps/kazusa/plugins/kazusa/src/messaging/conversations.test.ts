@@ -67,9 +67,11 @@ describe("MANAGE_CHAT", () => {
   it("publishes an action-specific JSON schema", () => {
     const schema = z.toJSONSchema(MANAGE_CHAT) as {
       oneOf?: { properties?: Record<string, unknown>; required?: string[] }[];
+      anyOf?: { properties?: Record<string, unknown>; required?: string[] }[];
     };
-    expect(schema.oneOf).toHaveLength(5);
-    const rename = schema.oneOf?.find((variant) =>
+    const variants = schema.oneOf ?? schema.anyOf;
+    expect(variants).toHaveLength(5);
+    const rename = variants?.find((variant) =>
       variant.required?.includes("title"),
     );
     expect(rename?.required).toContain("sessionKey");
