@@ -1734,7 +1734,7 @@ export type ContextSettingsSavePayload = z.infer<
 /** How the whole world's characters are simulated. */
 export const SimulationSettingsSchema = z.object({
   /** Whether eligible NPC-to-NPC interactions may use autoresolve. */
-  autoresolveEnabled: z.boolean(),
+  autoresolveEnabled: z.boolean().default(true),
   /**
    * Hours of world time without hearing from a player before a character slows
    * down; `"never"` keeps everyone at full pace.
