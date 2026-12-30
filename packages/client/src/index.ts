@@ -1680,6 +1680,8 @@ export const ContextSettingsSchema = z.object({
    * too.
    */
   answerPlayersFirst: z.boolean(),
+  /** Whether unlinked Discord guests receive the same scheduling head start. */
+  prioritizeDiscordGuests: z.boolean(),
 });
 export type ContextSettings = z.infer<typeof ContextSettingsSchema>;
 
