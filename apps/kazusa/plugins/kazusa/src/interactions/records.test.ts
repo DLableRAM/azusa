@@ -152,6 +152,29 @@ describe("interaction records", () => {
     ).rejects.toThrow("An intention must belong to an interaction participant.");
   });
 
+  it("invalidates every active candidate after a world policy change", async () => {
+    const interactions = createInteractionRecords(createStore());
+    const first = await interactions.begin({
+      chatId: "huddle:one",
+      participants: ["aru", "mio"],
+      at: 100,
+    });
+    const second = await interactions.begin({
+      chatId: "huddle:two",
+      participants: ["yuki", "ren"],
+      at: 100,
+    });
+
+    await interactions.invalidateAll();
+
+    await expect(
+      interactions.commit(first, { summary: "Stale.", intentions: [] }, 200),
+    ).resolves.toBeUndefined();
+    await expect(
+      interactions.commit(second, { summary: "Stale.", intentions: [] }, 200),
+    ).resolves.toBeUndefined();
+  });
+
   it("requires distinct participants and at least two characters", async () => {
     const interactions = createInteractionRecords(createStore());
     await expect(
