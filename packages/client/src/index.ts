@@ -516,6 +516,7 @@ export const DomainSchema = z.enum([
   "brain",
   "usage",
   "context",
+  "simulation",
   "scene",
   "stats",
 ]);
@@ -644,6 +645,16 @@ export const WorldPluginsSchema = z.object({
     .optional(),
 });
 
+/**
+ * The day a new game starts on: a date (`2031-04-08`), or only its year
+ * (`2031`), which leaves the day to the player's own calendar. Never the time:
+ * that is always the player's.
+ */
+export const StartDateSchema = z
+  .union([z.string().regex(/^\d{4}$/), z.iso.date()])
+  // No calendar has a year 0, and the date fields can't show it.
+  .refine((day) => !day.startsWith("0000"));
+
 export const WorldPackageSchema = z.looseObject({
   /** Npm's name: a lowercase slug, and the world's lasting identity. */
   name: z.string().trim().min(1),
@@ -700,6 +711,8 @@ export const WorldPackageSchema = z.looseObject({
      * another, or nobody). Saved as `config.user.defaultCharacter`.
      */
     defaultUserCharacter: z.string().optional(),
+    /** What the setup guide's Time step opens on; absent, the player's today. */
+    defaultStartDate: StartDateSchema.optional().catch(undefined),
     /** Place ids the creator renamed, `{ "old_id": "new_id" }`, for updates. */
     renames: z.record(z.string(), z.string()).optional(),
     /**
@@ -1582,6 +1595,8 @@ export const GeneralSettingsSchema = z.object({
   defaultGroups: z.array(z.string()),
   /** Who else starts active in a new game. */
   defaultCharacters: z.array(z.string()),
+  /** The day a new game starts on; `null`, the player's own. */
+  defaultStartDate: StartDateSchema.nullable(),
   /**
    * The world's pictures that exist, each by its version, for `GET
    * /kazusa/general/picture?kind=&v=`: `kazusa.cover` and `kazusa.avatar`.
@@ -1707,6 +1722,46 @@ export const ContextSettingsSavePayloadSchema = z.object({
 });
 export type ContextSettingsSavePayload = z.infer<
   typeof ContextSettingsSavePayloadSchema
+>;
+
+/** How the whole world's characters are simulated. */
+export const SimulationSettingsSchema = z.object({
+  /**
+   * Hours of world time without hearing from a player before a character slows
+   * down; `"never"` keeps everyone at full pace.
+   */
+  slowAfterHours: z.union([z.number().min(1).max(720), z.literal("never")]),
+  /**
+   * World minutes after a slowed character's turn before what waits wakes them.
+   * The end of an activity never waits.
+   */
+  slowTurnMinutes: z.number().int().min(10).max(720),
+  /** The shortest activity anyone can start, in world minutes. */
+  minActivityMinutes: z.number().min(1),
+});
+export type SimulationSettings = z.infer<typeof SimulationSettingsSchema>;
+
+/** The world's own choices; absent fields inherit. */
+export const SimulationOverridesSchema = SimulationSettingsSchema.partial();
+export type SimulationOverrides = z.infer<typeof SimulationOverridesSchema>;
+
+export const SimulationSettingsResponseSchema = z.object({
+  /** The plugin config's. */
+  inherited: SimulationSettingsSchema,
+  overrides: SimulationOverridesSchema,
+  /** What the world runs on: `inherited` with `overrides` on top. */
+  effective: SimulationSettingsSchema,
+});
+export type SimulationSettingsResponse = z.infer<
+  typeof SimulationSettingsResponseSchema
+>;
+
+/** Replaces the world's overrides. */
+export const SimulationSettingsSavePayloadSchema = z.object({
+  overrides: SimulationOverridesSchema,
+});
+export type SimulationSettingsSavePayload = z.infer<
+  typeof SimulationSettingsSavePayloadSchema
 >;
 
 /* ========================================================================== */
@@ -2436,8 +2491,14 @@ export type BackdropQuery = z.infer<typeof BackdropQuerySchema>;
 /* ========================================================================== */
 
 const JournalBase = {
-  /** Orders events: sim time first, stable for the same event live and reread. */
-  seq: z.number().int().nonnegative(),
+  /** What tells one event from another, the same live and reread. */
+  id: z.string(),
+  /**
+   * Orders events: sim time first, stable for the same event live and reread.
+   * Two events can share one. Negative before 1970, and past what `int()` takes
+   * centuries from it.
+   */
+  seq: z.number(),
   /** Epoch-ms sim time at the mutation. */
   simTime: z.number(),
   /** Character ids involved (filter key). */

@@ -779,7 +779,7 @@ discrete categorical attention decisions directly:
 | Process restart                         | Retained stimuli in `"inbox"` store recovered; re-evaluates against live clock and task.          |
 | Restart mid-turn                        | Custody reconciled with the brain transcript; a tombstoned `:brain` is cleared and retried once.  |
 | Deferred chat when the task ends        | Delivered in the same turn as the deadline check-in (§12).                                        |
-| `STEER` while `send_message` is pacing  | Remaining bubbles are dropped; the tool returns said/unsaid before the steer is injected (§12.4). |
+| `STEER` while `send_message` is pacing  | Remaining bubbles are dropped; the tool returns said/unsaid before the steer is injected (§12.5). |
 | Explicit operator stop                  | Retains pending stimuli in store without immediately triggering an auto-wake.                     |
 
 ---
@@ -949,7 +949,42 @@ re-checks at most every 30 real seconds, so clock speed changes, pauses, and
 `clock_advance` need no extra subscription. `pending` is retained, so waits
 survive restarts; `recover()` and the next drain re-arm the timer.
 
-### 12.3 Scenarios
+### 12.3 Minor characters
+
+A character no player has written to for a while is **minor**: they keep living,
+but others interrupt them at most once every so often. It saves tokens where
+nobody is looking.
+
+- `Pace` (`perception/pace.ts`), kept with the character's perception state,
+  holds `playerAt` (a player last wrote something they heard, in private, in a
+  group or in person; Discord guests count as players here) and `turnAt` (their
+  last turn). `slowedUntil` gives the sim time of their next turn, or nothing at
+  full pace. Asleep, that is never before they wake.
+- **Two settings**, live from Settings → Simulation (`simulation/settings.ts`):
+  `slowAfterHours` (6 by default, or `"never"`) and `slowTurnMinutes` (90), both
+  in world time. A character met for the first time starts at full pace.
+- **What waits**: anything else that reaches them is queued as `QUEUE_NEXT`
+  until that turn, without asking Jev, and read together then. Unread lines of a
+  conversation in person still go stale after `staleChatterMs`, all but its
+  newest.
+- **What never waits**: the end of their activity, and a check-in without one
+  (§8.6). They choose what to do next at once, as anyone does, and what waited
+  comes with that turn. When it had to wait too, 64 of v8's 172 characters stood
+  idle at one moment, for up to 71 minutes.
+- **What gets through** (`PendingItem.prompt`), judged as usual: a player's
+  message, one from a character who isn't minor, and the first 10 lines of an
+  in-person conversation (`OPENING_LINES`), so people who meet still talk.
+- A player's message puts them back at full pace, and what waited joins that
+  turn. A character's own lines never do, so two minor characters can't keep
+  each other awake.
+- A look at a text nobody answered waits for the turn of a slowed friend, whose
+  silence means nothing before it, and for their own when they are slowed. It is
+  then judged as usual, which is what ends the looking.
+- Turned off, everything that waited is judged at once.
+- A turn that failed, was cut off or never began doesn't count: they are tried
+  again as usual.
+
+### 12.4 Scenarios
 
 | Situation                                       | Outcome                                                                                                  |
 | :---------------------------------------------- | :------------------------------------------------------------------------------------------------------- |
@@ -964,7 +999,7 @@ survive restarts; `recover()` and the next drain re-arm the timer.
 | Idle supervisor tick while items wait           | Activity still on: skipped. Activity over: an idle check-in, and what waited comes with it.              |
 | Clock paused                                    | `notBefore` cannot pass and tasks cannot end; nothing fires.                                             |
 
-### 12.4 Paced speech and steering
+### 12.5 Paced speech and steering
 
 `send_message({ sessionKey, text })` keeps the tool call open while Messaging
 delivers each bubble as its own canonical message, each one, the first included,
