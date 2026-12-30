@@ -245,7 +245,9 @@ export function createStage(
         const playedBy = person?.id ?? previous?.playedBy;
         const playerName = person?.name ?? previous?.playerName;
         await store.register(id, {
-          ...(previous?.allowAutoresolve === undefined ? {} : { allowAutoresolve: previous.allowAutoresolve }),
+          ...(previous?.allowAutoresolve === undefined
+            ? {}
+            : { allowAutoresolve: previous.allowAutoresolve }),
           onstage,
           since: at,
           ...(playedBy
@@ -268,7 +270,9 @@ export function createStage(
         const onstage = previous?.onstage ?? startsOnstage(id);
         if (person && !onstage) throw new Error(`${id} is offstage.`);
         await store.register(id, {
-          ...(previous?.allowAutoresolve === undefined ? {} : { allowAutoresolve: previous.allowAutoresolve }),
+          ...(previous?.allowAutoresolve === undefined
+            ? {}
+            : { allowAutoresolve: previous.allowAutoresolve }),
           onstage,
           since: previous?.since ?? at,
           ...(person
