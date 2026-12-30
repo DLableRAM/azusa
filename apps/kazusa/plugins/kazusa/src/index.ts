@@ -682,7 +682,7 @@ export default definePluginEntry({
       },
       complete: async (request) => {
         const result = await api.runtime.llm.complete({
-          systemPrompt: request.systemPrompt, messages: request.messages,
+          systemPrompt: request.systemPrompt, messages: [...request.messages],
           purpose: request.purpose, maxTokens: request.maxTokens,
           temperature: request.temperature, responseFormat: request.responseFormat as never,
           signal: request.signal,
