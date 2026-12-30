@@ -52,6 +52,8 @@ export interface StageRecord {
   readonly broughtOn?: true;
   /** What the person has them doing; gone with the play it was said in. */
   readonly activity?: PlayedActivity;
+  /** Whether NPC interactions involving this character may be autoresolved. */
+  readonly allowAutoresolve?: boolean;
 }
 
 /** A person and the character they play. */
@@ -110,6 +112,10 @@ export interface Stage {
   playingNow(person: string): string | undefined;
   /** Everyone who plays, and the character each does. */
   players(): Promise<Played[]>;
+  /** Whether NPC interactions involving them may be autoresolved (default true). */
+  allowsAutoresolve(id: string): Promise<boolean>;
+  /** Persists their autoresolve preference without changing stage/play state. */
+  setAutoresolve(id: string, allowed: boolean, at: number): Promise<StageRecord | undefined>;
   /** Whether a person plays them now. */
   isPlayed(id: string): Promise<boolean>;
   /** Nobody has come on, gone off or been played yet: a world's first start. */
@@ -205,6 +211,17 @@ export function createStage(
             }
           : [],
       ),
+    allowsAutoresolve: async (id) =>
+      (await store.lookup(id))?.allowAutoresolve ?? true,
+    setAutoresolve: (id, allowed, at) =>
+      write(async () => {
+        const previous = await store.lookup(id);
+        await store.register(id, {
+          ...(previous ?? { onstage: startsOnstage(id), since: at }),
+          allowAutoresolve: allowed,
+        });
+        return previous;
+      }),
     isPlayed: async (id) => Boolean((await store.lookup(id))?.playedBy),
     untouched: async () => (await store.entries()).length === 0,
     async presentAt(id, at) {
@@ -228,6 +245,7 @@ export function createStage(
         const playedBy = person?.id ?? previous?.playedBy;
         const playerName = person?.name ?? previous?.playerName;
         await store.register(id, {
+          ...(previous?.allowAutoresolve === undefined ? {} : { allowAutoresolve: previous.allowAutoresolve }),
           onstage,
           since: at,
           ...(playedBy
@@ -250,6 +268,7 @@ export function createStage(
         const onstage = previous?.onstage ?? startsOnstage(id);
         if (person && !onstage) throw new Error(`${id} is offstage.`);
         await store.register(id, {
+          ...(previous?.allowAutoresolve === undefined ? {} : { allowAutoresolve: previous.allowAutoresolve }),
           onstage,
           since: previous?.since ?? at,
           ...(person
