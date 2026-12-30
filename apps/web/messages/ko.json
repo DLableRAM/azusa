@@ -36,7 +36,9 @@
     "looking": "살펴보는 중…",
     "showField": "{label} 표시",
     "decreaseField": "{label} 줄이기",
-    "increaseField": "{label} 늘리기"
+    "increaseField": "{label} 늘리기",
+    "previousMonth": "이전 달",
+    "nextMonth": "다음 달"
   },
   "time": {
     "today": "오늘",
@@ -1813,6 +1815,19 @@
         "stopPlayingFrom": "플레이를 멈추고 관전합니다. {current} 캐릭터는 그동안 내가 했던 행동을 돌아본 뒤 다시 스스로 생각합니다."
       }
     },
+    "activity": {
+      "set": "활동 설정",
+      "change": "활동 변경",
+      "title": "지금 무엇을 하고 있나요?",
+      "description": "바꾸거나 다른 곳으로 갈 때까지 여기 있는 사람들에게 보입니다.",
+      "nothing": "없음",
+      "details": "세부 내용(선택)",
+      "detailsPlaceholder": "팬케이크와 두 번째 커피",
+      "detailsHint": "캐릭터는 직접 만나 대화하는 동안에만 볼 수 있습니다.",
+      "cancel": "취소",
+      "confirm": "확인",
+      "error": "활동을 설정하지 못했습니다"
+    },
     "recent": {
       "loading": "불러오는 중…",
       "empty": "아직 기록이 없습니다.",
@@ -2505,7 +2520,24 @@
         "startsActiveChangeAriaLabel": "시작 시 활성 캐릭터 변경",
         "startsActiveCount": "{count, plural, other {캐릭터 #명}}",
         "startsActiveDetail": "나머지 캐릭터는 직접 활성화하기 전까지 비활성 상태로 유지됩니다.",
-        "startsActiveDescription": "새 게임 시작과 동시에 스스로 살아가고 대화할 캐릭터들입니다."
+        "startsActiveDescription": "새 게임 시작과 동시에 스스로 살아가고 대화할 캐릭터들입니다.",
+        "startDate": {
+          "label": "시작 날짜",
+          "kinds": {
+            "today": {
+              "label": "오늘",
+              "hint": "날짜와 시간은 플레이어의 시계를 따릅니다."
+            },
+            "year": {
+              "label": "연도",
+              "hint": "월일과 시간은 플레이어의 시계를 따릅니다."
+            },
+            "date": {
+              "label": "날짜",
+              "hint": "시간은 플레이어의 시계를 따릅니다."
+            }
+          }
+        }
       }
     },
     "models": {
@@ -3512,6 +3544,11 @@
       "worldDefault": "월드 기본값",
       "charactersGroup": "캐릭터"
     },
+    "startTimePicker": {
+      "date": "날짜",
+      "time": "시간",
+      "timeOfDay": "하루 중 시간"
+    },
     "accessGate": {
       "title": "비공개 월드입니다",
       "hint": "소유자에게 링크를 요청하세요. 소유자라면 Gateway 토큰을 사용하세요.",
@@ -3548,6 +3585,7 @@
         "world": "월드",
         "cast": "캐릭터",
         "play": "역할",
+        "time": "시간",
         "keys": "모델"
       },
       "world": {
@@ -3565,6 +3603,9 @@
       },
       "play": {
         "title": "역할을 선택하세요"
+      },
+      "time": {
+        "title": "이야기는 언제 시작되나요?"
       },
       "keys": {
         "title": "모델 공급자 연결",

@@ -36,7 +36,9 @@
     "looking": "確認中…",
     "showField": "{label}を表示",
     "decreaseField": "{label}を減らす",
-    "increaseField": "{label}を増やす"
+    "increaseField": "{label}を増やす",
+    "previousMonth": "前の月",
+    "nextMonth": "次の月"
   },
   "time": {
     "today": "今日",
@@ -1813,6 +1815,19 @@
         "stopPlayingFrom": "操作をやめて観戦に戻ります。{current}はあなたの行動を振り返ったあと、自律行動に戻ります。"
       }
     },
+    "activity": {
+      "set": "していることを設定",
+      "change": "していることを変更",
+      "title": "今、何をしていますか？",
+      "description": "変更するか別の場所へ行くまで、ここにいる人に見えます。",
+      "nothing": "なし",
+      "details": "詳細（任意）",
+      "detailsPlaceholder": "パンケーキと2杯目のコーヒー",
+      "detailsHint": "キャラクターには、対面で話している間だけ見えます。",
+      "cancel": "キャンセル",
+      "confirm": "確定",
+      "error": "していることを設定できませんでした"
+    },
     "recent": {
       "loading": "読み込み中…",
       "empty": "記録はまだありません。",
@@ -2505,7 +2520,24 @@
         "startsActiveChangeAriaLabel": "開始時にアクティブなキャラクターを変更",
         "startsActiveCount": "{count, plural, other {#人のキャラクター}}",
         "startsActiveDetail": "それ以外のキャラクターはアクティブにするまで停止したままになります。",
-        "startsActiveDescription": "新しいゲームが始まったときに自律して生活・会話するキャラクターです。"
+        "startsActiveDescription": "新しいゲームが始まったときに自律して生活・会話するキャラクターです。",
+        "startDate": {
+          "label": "開始日",
+          "kinds": {
+            "today": {
+              "label": "今日",
+              "hint": "日付と時刻はプレイヤーの時計に合わせます。"
+            },
+            "year": {
+              "label": "年",
+              "hint": "月日と時刻はプレイヤーの時計に合わせます。"
+            },
+            "date": {
+              "label": "日付",
+              "hint": "時刻はプレイヤーの時計に合わせます。"
+            }
+          }
+        }
       }
     },
     "models": {
@@ -3512,6 +3544,11 @@
       "worldDefault": "ワールド既定",
       "charactersGroup": "キャラクター"
     },
+    "startTimePicker": {
+      "date": "日付",
+      "time": "時刻",
+      "timeOfDay": "時間帯"
+    },
     "accessGate": {
       "title": "このワールドは非公開です",
       "hint": "所有者にリンクをもらってください。所有者は Gateway トークンを使います。",
@@ -3548,6 +3585,7 @@
         "world": "ワールド",
         "cast": "キャラクター",
         "play": "役割",
+        "time": "日時",
         "keys": "モデル"
       },
       "world": {
@@ -3565,6 +3603,9 @@
       },
       "play": {
         "title": "役割を選んでください"
+      },
+      "time": {
+        "title": "物語はいつ始まる？"
       },
       "keys": {
         "title": "モデルプロバイダーを接続",

@@ -36,7 +36,9 @@
     "looking": "正在查看…",
     "showField": "显示{label}",
     "decreaseField": "减少{label}",
-    "increaseField": "增加{label}"
+    "increaseField": "增加{label}",
+    "previousMonth": "上个月",
+    "nextMonth": "下个月"
   },
   "time": {
     "today": "今天",
@@ -1813,6 +1815,19 @@
         "stopPlayingFrom": "你将结束扮演，转为旁观。{current} 在回顾你代为做过的事后，会恢复自主思考。"
       }
     },
+    "activity": {
+      "set": "设置活动",
+      "change": "更改活动",
+      "title": "你在做什么？",
+      "description": "这里的人都能看到，直到你更改或离开这里。",
+      "nothing": "无",
+      "details": "详情（可选）",
+      "detailsPlaceholder": "松饼，再来一杯咖啡",
+      "detailsHint": "角色只有在和你当面交谈时才能看到。",
+      "cancel": "取消",
+      "confirm": "确认",
+      "error": "无法设置你的活动"
+    },
     "recent": {
       "loading": "加载中…",
       "empty": "尚无记录。",
@@ -2505,7 +2520,24 @@
         "startsActiveChangeAriaLabel": "更改初始登场角色",
         "startsActiveCount": "{count, plural, other {# 位角色}}",
         "startsActiveDetail": "其余角色保持退场，直到你手动让他们登场。",
-        "startsActiveDescription": "新游戏开始时就会自主生活和交谈的角色。"
+        "startsActiveDescription": "新游戏开始时就会自主生活和交谈的角色。",
+        "startDate": {
+          "label": "开局日期",
+          "kinds": {
+            "today": {
+              "label": "今天",
+              "hint": "日期和时间取自玩家的时钟。"
+            },
+            "year": {
+              "label": "年份",
+              "hint": "月日和时间取自玩家的时钟。"
+            },
+            "date": {
+              "label": "日期",
+              "hint": "时间取自玩家的时钟。"
+            }
+          }
+        }
       }
     },
     "models": {
@@ -3512,6 +3544,11 @@
       "worldDefault": "世界默认",
       "charactersGroup": "角色"
     },
+    "startTimePicker": {
+      "date": "日期",
+      "time": "时间",
+      "timeOfDay": "一天中的时间"
+    },
     "accessGate": {
       "title": "这个世界是私密的",
       "hint": "请向所有者索取链接。如果这是你的世界，请使用 Gateway Token。",
@@ -3548,6 +3585,7 @@
         "world": "世界",
         "cast": "角色",
         "play": "你的身份",
+        "time": "时间",
         "keys": "模型"
       },
       "world": {
@@ -3565,6 +3603,9 @@
       },
       "play": {
         "title": "选择你的身份"
+      },
+      "time": {
+        "title": "故事从什么时候开始？"
       },
       "keys": {
         "title": "连接模型服务商",

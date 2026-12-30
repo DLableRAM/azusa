@@ -4702,7 +4702,11 @@ describe("Brain runs that keep failing", () => {
   });
 });
 
-describe("Minor characters", () => {
+// A world may be set long before 1970, where sim time is below 0.
+describe.each([
+  ["now", NOW],
+  ["in 1200", Date.parse("1200-06-01T12:00Z")],
+])("Minor characters, %s", (_era, NOW) => {
   const MINUTE = 60_000;
   const HOUR = 60 * MINUTE;
   const SETTINGS = {
@@ -4719,6 +4723,7 @@ describe("Minor characters", () => {
   /** Alice and Bob heard no player for a day; Alice just had a turn. */
   function slowed(settings = SETTINGS, options: SetupOptions = {}) {
     const h = setupWake({ simulation: () => settings, ...options });
+    h.setTime(NOW);
     for (const id of ["alice", "bob"])
       h.states.set(id, {
         pending: [],
@@ -4743,10 +4748,8 @@ describe("Minor characters", () => {
     h.at(89);
     await h.drain();
     expect(h.deliveries).toEqual([]);
-    expect((await h.router.getBrainState("alice")).waits).toBe(true);
 
     h.at(90);
-    expect((await h.router.getBrainState("alice")).waits).toBeUndefined();
     await h.drain();
     expect(h.deliveries.map(({ ids }) => ids)).toEqual([
       ["text-5", "text-30", "text-60"],
@@ -4756,7 +4759,7 @@ describe("Minor characters", () => {
     expect(h.snapshot().turnAt).toBe(NOW + 90 * MINUTE);
   });
 
-  it("waits with an ended activity too", async () => {
+  it("moves on when an activity ends, with what waited", async () => {
     const h = slowed();
     h.tasks.set("alice", {
       id: "nap",
@@ -4766,36 +4769,23 @@ describe("Minor characters", () => {
       endAt: new Date(NOW + 10 * MINUTE).toISOString(),
       duration: 10,
     });
+    await h.router.receive("alice", fromBob("text", h.at(5)));
+    expect(h.deliveries).toEqual([]);
     h.at(10);
     await h.router.deadline("alice");
-    expect(h.deliveries).toEqual([]);
-    h.at(90);
-    await h.drain();
     expect(h.deliveries).toHaveLength(1);
+    expect(h.deliveries[0].ids).toHaveLength(2);
+    expect(h.deliveries[0].ids).toContain("text");
+    expect(h.evaluateDecision).not.toHaveBeenCalled();
+    // The next wait is counted from this turn.
+    expect(h.snapshot().turnAt).toBe(NOW + 10 * MINUTE);
   });
 
-  it("takes up an ended activity once a player writes", async () => {
+  it("is checked in on without an activity", async () => {
     const h = slowed();
-    await h.router.receive("alice", {
-      ...stimulus("idle"),
-      sessionKey: "agent:alice:tasks",
-      idle: true,
-      timestamp: h.at(5),
-    });
-    expect(h.deliveries).toEqual([]);
-    h.evaluateDecision.mockResolvedValue({
-      status: "ok",
-      result: {
-        answers: { wake_decision: { type: "choice", choice: "IGNORE" } },
-      },
-    });
-    await h.router.receive("alice", {
-      ...stimulus("player"),
-      byPlayer: true,
-      timestamp: h.at(6),
-    });
-    await vi.waitFor(() => expect(h.deliveries).toHaveLength(1));
-    expect(h.deliveries[0].ids).toContain("idle");
+    h.at(5);
+    await h.router.idleWake("alice");
+    expect(h.deliveries).toHaveLength(1);
   });
 
   it("lets them sleep", async () => {
@@ -4908,8 +4898,6 @@ describe("Minor characters", () => {
       at: 1,
       runId: "run",
     });
-    // The supervisor passes over whoever `waits`.
-    expect((await h.router.getBrainState("alice")).waits).toBeUndefined();
     h.at(92);
     await h.router.idleWake("alice");
     expect(h.deliveries).toHaveLength(2);
@@ -4950,7 +4938,6 @@ describe("Minor characters", () => {
     const h = slowed(settings);
     await h.router.receive("alice", fromBob("text", h.at(5)));
     settings.slowAfterHours = "never";
-    expect((await h.router.getBrainState("alice")).waits).toBeUndefined();
     h.at(6);
     await h.drain();
     expect(h.deliveries).toHaveLength(1);

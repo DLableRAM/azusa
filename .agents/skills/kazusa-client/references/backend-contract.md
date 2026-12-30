@@ -64,11 +64,12 @@ gets the same `Clock` module through HTTP (§3).
   same way.
 - **Ordering and paging:** use each endpoint's `nextCursor` + `hasMore`, never
   infer continuation from page length. Message cursors use `sequence`. Timeline
-  `seq` orders and deduplicates events but is noncontiguous; `before`, `after`
-  and `nextCursor` currently use simulation timestamps. Both timeline query
-  directions return newest-first. Strict timestamp bounds can skip events
-  sharing a page boundary timestamp; fixing that requires a backend cursor
-  change, not a client sequence-gap recovery loop.
+  `seq` orders events but is noncontiguous, and two can share one; `id` tells
+  them apart; `before`, `after` and `nextCursor` currently use simulation
+  timestamps. Both timeline query directions return newest-first. Strict
+  timestamp bounds can skip events sharing a page boundary timestamp; fixing
+  that requires a backend cursor change, not a client sequence-gap recovery
+  loop.
 - **Errors:** `{ error: string }` with an appropriate status, matching the
   existing `sendJson` behavior.
 - **Greenfield rule:** when a contract changes (for example `/kazusa/agents` →
@@ -207,11 +208,13 @@ pushed as SSE `desires`. The timeline route skips reading chat ledgers when
   (who the console wears, `null` for nobody), `language` (what characters speak,
   a code, `null` for none picked), `defaultUserCharacter`, `defaultGroups`
   (`defaultGroup` and `defaultGroups` together, as written: a group's page id or
-  name) and `defaultCharacters`. `POST /kazusa/general/save` takes any of them
-  but `version` and returns the same (`manage`); saving groups writes
-  `defaultGroups` alone. It refuses the played character as the system agent,
-  and the other way round. General picks the system agent and who new games play
-  with the Play as chooser (`character-chooser.tsx`).
+  name), `defaultCharacters` and `defaultStartDate` (the day a new game starts
+  on: `2031-04-08`, or `2031` for the year alone; `null` for the player's own).
+  `POST /kazusa/general/save` takes any of them but `version` and returns the
+  same (`manage`); saving groups writes `defaultGroups` alone. It refuses the
+  played character as the system agent, and the other way round. General picks
+  the system agent and who new games play with the Play as chooser
+  (`character-chooser.tsx`).
 - `pictures` in the same answer gives the version of the world's cover and
   display picture (`kazusa.cover`, `kazusa.avatar`) when they name one inside
   the world. `GET /kazusa/general/picture?kind=cover|avatar&v=` serves it.
@@ -223,9 +226,14 @@ pushed as SSE `desires`. The timeline route skips reading chat ledgers when
 - `POST /kazusa/player { characterId | null }` → `{ player }`: who the person
   plays, or `null` to watch (`play`). SSE `player { player }`; the world
   response and `GET /kazusa/chats` carry `operator` and `player`.
-  `CharacterStatus.playedBy` marks a played character. Acting routes (`send`,
-  `typing`, `chats/manage`, `move`) act as the played character, and answer 409
-  while watching; the console with the system agent acts as the operator.
+  `CharacterStatus.playedBy` marks a played character.
+- `POST /kazusa/player/activity { activity: { type, description? } | null }` →
+  `{ status }`: what the character they play is doing (`play`; 409 while
+  watching). Their `CharacterStatus.task` then has no `endAt`, and no
+  `description` if they gave none: show the category instead.
+- Acting routes (`send`, `typing`, `chats/manage`, `move`) act as the played
+  character, and answer 409 while watching; the console with the system agent
+  acts as the operator.
 
 ### Built: context settings
 
@@ -454,7 +462,8 @@ characters; it never parses their prose.
 
 ```ts
 {
-  seq: number;              // simTime * 1000 + hash of the event's identity; stable live and reread
+  id: string;               // the event's identity; stable live and reread
+  seq: number;              // simTime * 1000 + hash of the id; orders, and two can share one
   simTime: number;          // epoch ms, from the clock at the mutation
   kind: JournalKind;        // discriminant
   actors: string[];         // character ids involved (filter key)
@@ -468,7 +477,7 @@ characters; it never parses their prose.
 
 | Kind                                                     | Producer (same code path that writes the ledger)                                                 | Payload                                                                                                                                              |
 | -------------------------------------------------------- | ------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `task.started`                                           | Taskman `start_task`                                                                             | `{ taskId, type, description, duration, endAt, summary?, monologue?, replacedTaskId? }`                                                              |
+| `task.started`                                           | Taskman `start_task`, or what a player says (no `duration` or `endAt`)                           | `{ taskId, type, description, duration, endAt, summary?, monologue?, replacedTaskId? }`                                                              |
 | `task.delayed`                                           | Taskman `delay_task`                                                                             | `{ taskId, endAt, reason?, monologue? }`                                                                                                             |
 | `message.sent`                                           | Messaging canonical acceptance                                                                   | `{ messageId, sequence, senderId, preview }`, with `actors` = sender + audience                                                                      |
 | `chat.created` / `chat.renamed` / `chat.members_changed` | Messaging chat management                                                                        | `{ title?, added?, removed? }`                                                                                                                       |

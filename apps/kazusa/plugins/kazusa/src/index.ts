@@ -289,6 +289,7 @@ export default definePluginEntry({
       rememberedPlaces: memory.places,
       placeChanges: memory.placeChanges,
       visited: memory.visited,
+      leaving: (id) => taskman.setPlayed(id, undefined),
       familiarity: memory.familiarity,
       use: memory.use,
     });
@@ -305,6 +306,7 @@ export default definePluginEntry({
     registerClockHttp(api, clock, {
       players,
       onPlay: () => milestones.reach("firstPlay"),
+      activities: () => taskman.categories,
       console: () => {
         const agent = systemConsole.agent();
         const member = systemConsole.member();
@@ -679,14 +681,19 @@ export default definePluginEntry({
         if (failed.length)
           throw new AggregateError(failed, failed.map(String).join("; "));
       },
+      finishActivity: (id, activity, at) =>
+        taskman.finishPlayed(id, activity, at),
       reschedule: (id) => taskman.reschedule(id),
       resumeDesires: desires.resume,
       drain: (id) => perception.takeOver(id),
       handBack: createHandBack({
         messageLog: (window) => messaging.messageLog(window),
         nameOf: (id) => characterName(api, getConfig(), id).catch(() => id),
-        movedSince: async (id, since) =>
-          ((await location.record(id))?.since ?? 0) > since,
+        movedSince: async (id, since) => {
+          // 0: at home since nobody knows when.
+          const at = (await location.record(id))?.since;
+          return !!at && at > since;
+        },
         idleWake: (id) => perception.idleWake(id),
         lookBack: (id, lines) => memory.sleep.lookBack(id, lines),
       }),
