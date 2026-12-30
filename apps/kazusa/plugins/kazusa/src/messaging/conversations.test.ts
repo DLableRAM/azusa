@@ -3,6 +3,7 @@ import { z } from "zod";
 
 import {
   heardAs,
+  MANAGE_CHAT,
   lines,
   readAs,
   sendMessageSchema,
@@ -12,6 +13,69 @@ import {
   spokenWords,
   written,
 } from "./conversations.ts";
+
+
+describe("MANAGE_CHAT", () => {
+  const sessionKey = "chat:group:abcdefghij";
+
+  it("requires only the arguments belonging to the selected action", () => {
+    expect(
+      MANAGE_CHAT.parse({
+        action: "rename",
+        sessionKey,
+        title: "New title",
+      }),
+    ).toEqual({ action: "rename", sessionKey, title: "New title" });
+    expect(
+      MANAGE_CHAT.parse({
+        action: "add_members",
+        sessionKey,
+        members: ["alice"],
+      }),
+    ).toEqual({ action: "add_members", sessionKey, members: ["alice"] });
+    expect(MANAGE_CHAT.parse({ action: "join", sessionKey })).toEqual({
+      action: "join",
+      sessionKey,
+    });
+    expect(MANAGE_CHAT.parse({ action: "leave", sessionKey })).toEqual({
+      action: "leave",
+      sessionKey,
+    });
+  });
+
+  it("rejects arguments that do not belong to the selected action", () => {
+    expect(
+      MANAGE_CHAT.safeParse({
+        action: "join",
+        sessionKey,
+        members: ["alice"],
+      }).success,
+    ).toBe(false);
+    expect(
+      MANAGE_CHAT.safeParse({
+        action: "rename",
+        sessionKey,
+        members: ["alice"],
+        title: "New title",
+      }).success,
+    ).toBe(false);
+    expect(
+      MANAGE_CHAT.safeParse({ action: "rename", sessionKey }).success,
+    ).toBe(false);
+  });
+
+  it("publishes an action-specific JSON schema", () => {
+    const schema = z.toJSONSchema(MANAGE_CHAT) as {
+      oneOf?: { properties?: Record<string, unknown>; required?: string[] }[];
+    };
+    expect(schema.oneOf).toHaveLength(5);
+    const rename = schema.oneOf?.find((variant) =>
+      variant.required?.includes("title"),
+    );
+    expect(rename?.required).toContain("sessionKey");
+    expect(rename?.required).not.toContain("members");
+  });
+});
 
 describe("stickerBubbles", () => {
   it("gives a sticker at a line's start or end a bubble of its own", () => {
