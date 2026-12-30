@@ -1885,8 +1885,8 @@
         "disabled": "Disabled",
         "loading": "Loading autoresolve setting…"
       }
-      }
-"stageDialog": {
+    },
+    "stageDialog": {
       "title": "Who's active",
       "description": "Active characters think, act and spend tokens. Inactive characters are frozen until made active again.",
       "cancel": "Cancel",
