@@ -1,7 +1,10 @@
 import { describe, expect, it, vi } from "vitest";
 import type { InteractionRecord } from "../interactions/records.ts";
 import { createInteractionRecords } from "../interactions/records.ts";
-import { createInteractionResolver } from "./resolver.ts";
+import {
+  createInteractionResolver,
+  type InteractionCompletionRequest,
+} from "./resolver.ts";
 
 function createStore() {
   const values = new Map<string, InteractionRecord>();
@@ -50,7 +53,7 @@ describe("interaction resolver", () => {
       participants: ["aru", "mio"],
       at: 100,
     });
-    const complete = vi.fn(async (request) => {
+    const complete = vi.fn(async (request: InteractionCompletionRequest) => {
       expect(request.purpose).toBe("kazusa.autoresolve.interaction");
       expect(request.systemPrompt).toContain("not roleplay");
       expect(request.messages[0].content).toContain("sharedDialogue");
@@ -118,7 +121,7 @@ describe("interaction resolver", () => {
     await expect(
       resolver.resolve(candidate, {
         ...context,
-        participants: [context.participants[0], { id: "yuki", name: "Yuki" }],
+        participants: [context.participants[0]!, { id: "yuki", name: "Yuki" }],
       }, 200),
     ).rejects.toThrow("Resolution context participants do not match the candidate.");
     expect(complete).not.toHaveBeenCalled();
