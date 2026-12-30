@@ -2,7 +2,7 @@ import type { InteractionRecords } from "../interactions/records.ts";
 import type { Messaging } from "../messaging/messaging.ts";
 import type { Stage } from "../stage/stage.ts";
 
-/** The live policy and state needed to decide whether a huddle may resolve. */
+/** The live policy and state needed to decide whether a chat may resolve. */
 export interface AutoresolveLifecycleDeps {
   readonly records: InteractionRecords;
   readonly messaging: Pick<Messaging, "membersOf">;
@@ -14,8 +14,8 @@ export interface AutoresolveLifecycleDeps {
 
 /**
  * Eligibility is deliberately read at the point of use, rather than cached:
- * world settings, cast membership, stage and bridge links can all change while
- * a caller is preparing an interaction.
+ * world settings, cast, stage and bridge links can all change while a caller
+ * is preparing an interaction. Only canonical first-party chat ids qualify.
  */
 export interface AutoresolveLifecycle {
   eligible(chatId: string): Promise<boolean>;
@@ -23,12 +23,14 @@ export interface AutoresolveLifecycle {
   invalidateAll(): Promise<void>;
 }
 
+const FIRST_PARTY_CHAT = /^(?:direct|group|huddle):[^:]+$/;
+
 export function createAutoresolveLifecycle(
   deps: AutoresolveLifecycleDeps,
 ): AutoresolveLifecycle {
   const eligible = async (chatId: string): Promise<boolean> => {
     if (!deps.enabled() || deps.externallyLinked(chatId)) return false;
-    if (!chatId.startsWith("huddle:")) return false;
+    if (!FIRST_PARTY_CHAT.test(chatId)) return false;
     const participants = await deps.messaging.membersOf(chatId);
     if (participants.length < 2) return false;
     const cast = deps.cast();
