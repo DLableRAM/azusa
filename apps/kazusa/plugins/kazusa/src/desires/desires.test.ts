@@ -300,7 +300,7 @@ describe("registerDesires", () => {
         type: "eating",
         description: "Lunch",
         duration: 30,
-        afterwards: { satiety: "fine→full" },
+        afterwards: { satiety: "full" },
       },
       context,
     );
@@ -361,7 +361,7 @@ describe("registerDesires", () => {
         type: "eating",
         description: "Lunch",
         duration: 30,
-        afterwards: { satiety: "fine→stuffed" },
+        afterwards: { satiety: "stuffed" },
       },
       context,
     );
