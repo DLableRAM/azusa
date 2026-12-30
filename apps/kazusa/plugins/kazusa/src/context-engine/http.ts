@@ -33,7 +33,7 @@ export function registerContextHttp(api: OpenClawPluginApi): void {
       sharedBrainSlots().choosePrioritizeDiscordGuests(
         effective.prioritizeDiscordGuests,
       );
-    }
+    })
     .catch((error: unknown) => {
       api.logger.warn(
         `Context settings: can't restore Discord guest priority: ${String(error)}`,
