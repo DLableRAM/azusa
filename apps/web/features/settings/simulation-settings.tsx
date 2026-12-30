@@ -26,7 +26,10 @@ type NumberName = keyof typeof NUMBERS;
 /** Shown when slowing down is turned on in a world that never does. */
 const SLOW_AFTER_HOURS = 6;
 
-type Draft = { readonly slow: boolean } & Record<NumberName, number | null>;
+type Draft = {
+  readonly slow: boolean;
+  readonly autoresolveEnabled: boolean;
+} & Record<NumberName, number | null>;
 
 const draftOf = (settings: Settings): Draft => ({
   ...settings,
@@ -87,6 +90,7 @@ function SimulationForm({
         ? draft.slowTurnMinutes
         : saved.slowTurnMinutes,
       minActivityMinutes: draft.minActivityMinutes,
+      autoresolveEnabled: draft.autoresolveEnabled,
     });
     setSaving(true);
     try {
@@ -127,6 +131,19 @@ function SimulationForm({
       onSubmit={(event) => void submit(event)}
       className="flex flex-col gap-7"
     >
+      <SettingsSection
+        title={t("sections.autoresolve.title")}
+        description={t("sections.autoresolve.description")}
+      >
+        <SwitchRow
+          label={t("fields.autoresolveEnabled.label")}
+          hint={t("fields.autoresolveEnabled.hint")}
+          checked={draft.autoresolveEnabled}
+          onCheckedChange={(autoresolveEnabled) =>
+            setEdited({ ...draft, autoresolveEnabled })
+          }
+        />
+      </SettingsSection>
       <SettingsSection
         title={t("sections.minor.title")}
         description={t("sections.minor.description")}
