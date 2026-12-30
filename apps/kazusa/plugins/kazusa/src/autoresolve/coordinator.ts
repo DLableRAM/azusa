@@ -58,9 +58,13 @@ export function createAutoresolveCoordinator(deps: {
         }));
         const previous = state.candidate.continuedFrom
           ? await deps.records.lookup(state.candidate.continuedFrom) : undefined;
+        const previousContext = previous ? {
+          id: previous.id, summary: previous.summary, intentions: previous.intentions,
+          participants: previous.participants, closedAt: previous.closedAt,
+        } : undefined;
         const record = await deps.resolver.resolve(
           state.candidate,
-          { participants, messages, ...(previous ? { previous } : {}) },
+          { participants, messages, ...(previousContext ? { previous: previousContext } : {}) },
           Math.max(deps.now(), messages[messages.length - 1]!.at),
         );
         if (!record) { await replay(chatId); return; }
