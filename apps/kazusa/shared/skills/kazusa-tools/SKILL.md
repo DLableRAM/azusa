@@ -53,10 +53,11 @@ you're going doesn't take you there.
 
 ## start_task.afterwards
 
-Which of your desires will shift once you do this, written as
-`current→afterwards`. Only include the ones that actually move, e.g. going to
-bed: `{ "energy": "low→full" }`, or a late dinner with a friend:
-`{ "satiety": "low→full", "social": "fine→full" }`. Desires: {data}
+Which of your desires will change as a result, and what state each will reach.
+Only include desires that actually change; give the target state only. Your
+current state is worked out automatically. For example, going to bed:
+`{ "energy": "full" }`, or a late dinner with a friend:
+`{ "satiety": "full", "social": "full" }`. Desires and allowed states: {data}
 
 ## start_task.changes
 
@@ -102,8 +103,8 @@ minutes."
 
 ## delay_task.afterwards
 
-Same deal as `start_task`: only the desires that shift from staying at this
-longer, written as `current→afterwards`.
+Same deal as `start_task`: only include desires that will change, and give each
+desired final state. Your current state is worked out automatically.
 
 ## send_message
 
