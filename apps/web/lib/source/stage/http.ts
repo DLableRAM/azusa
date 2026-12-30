@@ -18,7 +18,6 @@ export async function setStage(
   return StageResponseSchema.parse(data);
 }
 
-
 /** Changes whether one character may take part in autoresolved interactions. */
 export async function setCharacterAutoresolve(
   id: string,
