@@ -1,6 +1,6 @@
 import type { FailureReason } from "./failure-reason.ts";
 import type { SimulationSettings } from "@kazusa/client";
-import { isOutsider, isUser } from "../identity.ts";
+import { isGuest, isOutsider, isUser } from "../identity.ts";
 import { resetContinuations } from "./continue.ts";
 import { deadlineSignal } from "../deadline.ts";
 import { inBackground, runtimeGone } from "../background.ts";
@@ -1446,10 +1446,15 @@ export class Perception {
    * early.
    */
   private batchWithPlayers(items: PendingItem[]): PendingItem[] {
+    const prioritizeGuests = this.slots.prioritizeDiscordGuests(
+      this.config.prioritizeDiscordGuests,
+    );
+    const isPriority = (item: PendingItem): boolean =>
+      item.byPlayer || (prioritizeGuests && isGuest(item.sender));
     const chosen = new Set(
       this.batch([
-        ...items.filter((item) => item.byPlayer),
-        ...items.filter((item) => !item.byPlayer),
+        ...items.filter(isPriority),
+        ...items.filter((item) => !isPriority(item)),
       ]),
     );
     return items.filter((item) => chosen.has(item));
@@ -2580,7 +2585,12 @@ export class Perception {
       this.brainLimit(),
       onGrant,
       this.slots.playersFirst(this.config.answerPlayersFirst)
-        ? headStartMs(admitted)
+        ? headStartMs(
+            admitted,
+            this.slots.prioritizeDiscordGuests(
+              this.config.prioritizeDiscordGuests,
+            ),
+          )
         : 0,
     );
     if (!held) for (const item of admitted) item.action ??= "QUEUE_NEXT";
