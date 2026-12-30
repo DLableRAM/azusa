@@ -163,12 +163,7 @@ export async function resolveCharacterStatus(
     readonly taskStore: TaskStore;
     readonly perception: Perception;
     readonly messaging: Messaging;
-    readonly stage: Pick<
-      Stage,
-      "isOnstage" | "lookup" | "setAutoresolve"
-    >;
-    /** Current world time, used when a preference creates the first stage record. */
-    readonly now?: () => number | Promise<number>;
+    readonly stage: Pick<Stage, "isOnstage" | "lookup">;
   },
 ): Promise<CharacterStatus> {
   const [task, brainState, onstage, stageRecord] = await Promise.all([
@@ -226,7 +221,12 @@ export function registerCharactersHttp(
     readonly perception: Perception;
     readonly messaging: Messaging;
     readonly broadcaster: KazusaRealtimeBroadcaster;
-    readonly stage: Pick<Stage, "isOnstage" | "lookup">;
+    readonly stage: Pick<
+      Stage,
+      "isOnstage" | "lookup" | "setAutoresolve"
+    >;
+    /** Current world time, used when a preference creates the first stage record. */
+    readonly now?: () => number | Promise<number>;
     /** Sends a character off or brings them back, with every effect. */
     readonly setOnstage: (
       id: string,
