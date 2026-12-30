@@ -7,7 +7,10 @@ import { toast } from "@/ui/toast";
 import { updateStatuses, useLiveStore } from "@/lib/live/state";
 import { useAccess } from "@/hooks/use-access";
 import { useSources } from "@/lib/source/provider";
-import { setStage } from "@/lib/source/stage/http";
+import {
+  setStage,
+  setCharacterAutoresolve,
+} from "@/lib/source/stage/http";
 
 /** Only an explicit onstage:false is offstage. Ignore unrelated brain updates. */
 export function useOffstage(): ReadonlySet<string> {
@@ -52,5 +55,25 @@ export function useStage() {
     [t],
   );
 
-  return { apply: live ? apply : undefined };
+  const setAutoresolve = useCallback(
+    async (id: string, allowAutoresolve: boolean): Promise<boolean> => {
+      if (!live) return false;
+      try {
+        const { status } = await setCharacterAutoresolve(id, allowAutoresolve);
+        updateStatuses([[id, status]]);
+        return true;
+      } catch (error) {
+        toast.error(t("autoresolveError"), {
+          description: error instanceof Error ? error.message : undefined,
+        });
+        return false;
+      }
+    },
+    [live, t],
+  );
+
+  return {
+    apply: live ? apply : undefined,
+    setAutoresolve: live ? setAutoresolve : undefined,
+  };
 }
