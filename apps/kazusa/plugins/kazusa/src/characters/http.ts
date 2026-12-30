@@ -25,6 +25,8 @@ import {
   type PlayResponse,
   type PlayedActivityResponse,
   StagePayloadSchema,
+  CharacterAutoresolvePayloadSchema,
+  type CharacterAutoresolveResponse,
   type StageResponse,
 } from "@kazusa/client";
 import {
@@ -161,7 +163,10 @@ export async function resolveCharacterStatus(
     readonly taskStore: TaskStore;
     readonly perception: Perception;
     readonly messaging: Messaging;
-    readonly stage: Pick<Stage, "isOnstage" | "lookup">;
+    readonly stage: Pick<
+      Stage,
+      "isOnstage" | "lookup" | "setAutoresolve"
+    >;
   },
 ): Promise<CharacterStatus> {
   const [task, brainState, onstage, stageRecord] = await Promise.all([
@@ -193,6 +198,7 @@ export async function resolveCharacterStatus(
     onstage,
     ...(!onstage && stageRecord ? { offstageSince: stageRecord.since } : {}),
     ...(playedBy ? { playedBy } : {}),
+    allowAutoresolve: stageRecord?.allowAutoresolve ?? true,
     ...(brainState.failure
       ? {
           failure: {
@@ -341,6 +347,20 @@ export function registerCharactersHttp(
       statuses[id] = status;
     }
     sendJson(res, 200, { statuses } satisfies StageResponse);
+  });
+
+  route("character/autoresolve", "POST", async (req, res) => {
+    const { id, allowAutoresolve } = CharacterAutoresolvePayloadSchema.parse(
+      await readJsonBody(req),
+    );
+    if (!castOf(getConfig()).includes(id)) {
+      sendJson(res, 404, { error: `Character not found: ${id}` });
+      return;
+    }
+    await deps.stage.setAutoresolve(id, allowAutoresolve, Date.now());
+    const status = await resolveCharacterStatus(id, statusDeps);
+    deps.broadcaster.broadcast({ type: "status", characterId: id, status });
+    sendJson(res, 200, { status } satisfies CharacterAutoresolveResponse);
   });
 
   // One at a time: each reads the cast and the wiki, then changes both.
