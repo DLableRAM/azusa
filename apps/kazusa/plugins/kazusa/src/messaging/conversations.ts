@@ -551,31 +551,24 @@ export const MANAGE_CHAT = z.discriminatedUnion("action", [
     action: z.literal("rename"),
     sessionKey: CHAT_SESSION,
     title: TITLE,
-    members: z.unknown().optional(),
   }),
   z.strictObject({
     action: z.literal("add_members"),
     sessionKey: CHAT_SESSION,
     members: MEMBERS,
-    title: z.unknown().optional(),
   }),
   z.strictObject({
     action: z.literal("remove_members"),
     sessionKey: CHAT_SESSION,
     members: MEMBERS,
-    title: z.unknown().optional(),
   }),
   z.strictObject({
     action: z.literal("leave"),
     sessionKey: CHAT_SESSION,
-    title: z.unknown().optional(),
-    members: z.unknown().optional(),
   }),
   z.strictObject({
     action: z.literal("join"),
     sessionKey: CHAT_SESSION,
-    title: z.unknown().optional(),
-    members: z.unknown().optional(),
   }),
 ]);
 export type ManageChatParams = z.infer<typeof MANAGE_CHAT>;
