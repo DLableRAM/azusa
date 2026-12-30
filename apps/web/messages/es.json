@@ -1350,7 +1350,8 @@
       "clock_changed": "Reloj",
       "attention_decided": "Ignorado / pospuesto",
       "location_noticed": "Avistado",
-      "memory_consolidated": "Dormir y soñar"
+      "memory_consolidated": "Dormir y soñar",
+      "interaction_resolved": "Encuentro resuelto"
     },
     "presets": {
       "highlights": "Destacados",

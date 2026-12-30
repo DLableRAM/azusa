@@ -2754,6 +2754,20 @@ export const MemoryConsolidatedEventSchema = z.object({
   }),
 });
 
+export const InteractionResolvedEventSchema = z.object({
+  ...JournalBase,
+  kind: z.literal("interaction.resolved"),
+  payload: z.object({
+    recordId: z.string(),
+    summary: z.string(),
+    intentions: z.array(z.object({
+      characterId: z.string(),
+      description: z.string(),
+    })),
+    startedAt: z.number(),
+  }),
+});
+
 export const JournalEventSchema = z.discriminatedUnion("kind", [
   TaskStartedEventSchema,
   TaskDelayedEventSchema,
@@ -2766,6 +2780,7 @@ export const JournalEventSchema = z.discriminatedUnion("kind", [
   AttentionDecidedEventSchema,
   LocationNoticedEventSchema,
   MemoryConsolidatedEventSchema,
+  InteractionResolvedEventSchema,
 ]);
 export type JournalEvent = z.infer<typeof JournalEventSchema>;
 export type JournalKind = JournalEvent["kind"];

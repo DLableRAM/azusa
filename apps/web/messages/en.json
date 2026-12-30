@@ -1351,7 +1351,8 @@
       "clock_changed": "Clock",
       "attention_decided": "Ignored / deferred",
       "location_noticed": "Noticed",
-      "memory_consolidated": "Sleep & dreams"
+      "memory_consolidated": "Sleep & dreams",
+      "interaction_resolved": "Encounter resolved"
     },
     "presets": {
       "highlights": "Highlights",

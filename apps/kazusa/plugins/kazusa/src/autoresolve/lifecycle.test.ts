@@ -49,6 +49,12 @@ describe("autoresolve lifecycle", () => {
     }
   });
 
+  it("can validate the captured NPC cast after its huddle has closed", async () => {
+    const closed = setup({ participants: [] });
+    await expect(closed.lifecycle.eligibleParticipants(closed.chatId, ["aru", "mio"])).resolves.toBe(true);
+    await expect(closed.lifecycle.eligibleParticipants(closed.chatId, ["aru", "human:player"])).resolves.toBe(false);
+  });
+
   it("requires at least two current cast participants", async () => {
     const alone = setup({ participants: ["aru"] });
     await expect(alone.lifecycle.eligible(alone.chatId)).resolves.toBe(false);

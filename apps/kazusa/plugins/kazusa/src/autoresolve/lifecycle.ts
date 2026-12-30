@@ -19,6 +19,7 @@ export interface AutoresolveLifecycleDeps {
  */
 export interface AutoresolveLifecycle {
   eligible(chatId: string): Promise<boolean>;
+  eligibleParticipants(chatId: string, participants: readonly string[]): Promise<boolean>;
   invalidate(chatId: string): Promise<void>;
   invalidateAll(): Promise<void>;
 }
@@ -28,11 +29,9 @@ const FIRST_PARTY_CHAT = /^(?:direct|group|huddle):[^:]+$/;
 export function createAutoresolveLifecycle(
   deps: AutoresolveLifecycleDeps,
 ): AutoresolveLifecycle {
-  const eligible = async (chatId: string): Promise<boolean> => {
+  const eligibleParticipants = async (chatId: string, participants: readonly string[]): Promise<boolean> => {
     if (!deps.enabled() || deps.externallyLinked(chatId)) return false;
-    if (!FIRST_PARTY_CHAT.test(chatId)) return false;
-    const participants = await deps.messaging.membersOf(chatId);
-    if (participants.length < 2) return false;
+    if (!FIRST_PARTY_CHAT.test(chatId) || participants.length < 2) return false;
     const cast = deps.cast();
     if (participants.some((id) => !cast.has(id))) return false;
     const simulated = await Promise.all(
@@ -43,9 +42,11 @@ export function createAutoresolveLifecycle(
     );
     return simulated.every(Boolean);
   };
+  const eligible = async (chatId: string): Promise<boolean> => eligibleParticipants(chatId, await deps.messaging.membersOf(chatId));
 
   return {
     eligible,
+    eligibleParticipants,
     invalidate: (chatId) => deps.records.invalidate(chatId),
     invalidateAll: () => deps.records.invalidateAll(),
   };

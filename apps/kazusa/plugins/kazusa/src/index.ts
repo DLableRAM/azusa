@@ -571,6 +571,7 @@ export default definePluginEntry({
       decisions: (window) => perception.decisions(window),
       messages: async (window) =>
         (await messagingRef.current?.messageLog(window)) ?? [],
+      interactions: interactionRecords,
     });
 
     const getStatuses = async (): Promise<Record<string, CharacterStatus>> => {
@@ -637,16 +638,13 @@ export default definePluginEntry({
       messaging.onEvent((event) => {
         if (event.type === "chats") {
           // Membership changes invalidate any text chat or huddle candidate.
-          void autoresolveCoordinator?.membershipChanged(event.chatId);
-          void (
-            autoresolveLifecycle?.invalidate(event.chatId) ??
-            interactionRecords.invalidate(event.chatId)
-          ).catch((error: unknown) =>
-            api.logger.warn("Autoresolve invalidation failed: " + String(error)),
-          );
+          void autoresolveCoordinator?.membershipChanged(event.chatId, event.previous, event.members);
           return;
         }
         if (event.type !== "message") return;
+        void autoresolveCoordinator?.observe(event.delivery).catch((error: unknown) =>
+          api.logger.warn("Autoresolve encounter observation failed: " + String(error)),
+        );
         const { sender, audience, timestamp } = event.delivery;
         for (const [agentId, ids] of usesOfMessage(sender, audience))
           void memory.use(agentId, ids, timestamp).catch((error: unknown) => {
@@ -674,12 +672,8 @@ export default definePluginEntry({
     });
     const interactionResolver = createInteractionResolver({
       records: interactionRecords,
-      isCurrent: async (candidate) => {
-        const members = [...(await messaging.membersOf(candidate.chatId))].sort();
-        return members.length === candidate.participants.length &&
-          members.every((id, position) => id === candidate.participants[position]) &&
-          autoresolveLifecycle!.eligible(candidate.chatId);
-      },
+      isCurrent: async (candidate) =>
+        autoresolveLifecycle!.eligibleParticipants(candidate.chatId, candidate.participants),
       complete: async (request) => {
         const result = await api.runtime.llm.complete({
           systemPrompt: request.systemPrompt, messages: [...request.messages],
@@ -694,6 +688,10 @@ export default definePluginEntry({
       records: interactionRecords, messaging, lifecycle: autoresolveLifecycle,
       resolver: interactionResolver, now: () => clock.time(),
       nameOf: (id) => characterName(api, getConfig(), id).catch(() => id),
+      circumstancesOf: async (id) => {
+        const place = await location.placeOf(id);
+        return place ? `At ${place.title}.` : undefined;
+      },
       log: (message) => api.logger.info(message),
       warn: (message) => api.logger.warn(message),
     });

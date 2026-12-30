@@ -47,7 +47,8 @@ export function journalKey(event: JournalIdentity): string {
       : "") ||
     (typeof payload.tunedOut === "string" ? payload.tunedOut : "") ||
     (typeof payload.taskId === "string" ? payload.taskId : "") ||
-    (typeof payload.messageId === "string" ? payload.messageId : "");
+    (typeof payload.messageId === "string" ? payload.messageId : "") ||
+    (typeof payload.recordId === "string" ? payload.recordId : "");
   return `${event.kind}:${event.actors.join(",")}:${event.simTime}:${entityId}`;
 }
 

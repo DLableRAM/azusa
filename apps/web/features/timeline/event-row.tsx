@@ -8,6 +8,7 @@ import {
   EyeIcon,
   MessageSquareDashedIcon,
   MessageSquareTextIcon,
+  SparklesIcon,
   MoonIcon,
   PencilLineIcon,
   TimerResetIcon,
@@ -654,6 +655,23 @@ export const EventRow = memo(function EventRow({
       if (huddle) {
         trailing = <OpenConversationButton chatId={huddle} />;
       }
+      break;
+    }
+
+    case "interaction.resolved": {
+      icon = <SparklesIcon aria-hidden />;
+      variant = "card";
+      title = (
+        <span className="inline-flex flex-wrap items-center gap-x-1.5">
+          <ActorList actors={actors} />
+          <span>completed a shared interaction</span>
+        </span>
+      );
+      description = (
+        <ClampText lines={3} className={NOTE_CLASS}>
+          {event.payload.summary}
+        </ClampText>
+      );
       break;
     }
 

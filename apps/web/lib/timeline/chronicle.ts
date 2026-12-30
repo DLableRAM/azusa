@@ -15,7 +15,7 @@ export interface TimelineFacetSpec {
 export const TIMELINE_FACETS: readonly TimelineFacetSpec[] = [
   {
     id: "social",
-    kinds: ["location.noticed"],
+    kinds: ["location.noticed", "interaction.resolved"],
   },
   {
     id: "mind",
@@ -52,7 +52,8 @@ export type TimelineKindKey =
   | "clock_changed"
   | "attention_decided"
   | "location_noticed"
-  | "memory_consolidated";
+  | "memory_consolidated"
+  | "interaction_resolved";
 
 export const KIND_KEY: Record<JournalKind, TimelineKindKey> = {
   "task.started": "task_started",
@@ -66,6 +67,7 @@ export const KIND_KEY: Record<JournalKind, TimelineKindKey> = {
   "attention.decided": "attention_decided",
   "location.noticed": "location_noticed",
   "memory.consolidated": "memory_consolidated",
+  "interaction.resolved": "interaction_resolved",
 };
 
 export const KIND_FACET: Record<JournalKind, TimelineFacetId> = {
@@ -79,6 +81,7 @@ export const KIND_FACET: Record<JournalKind, TimelineFacetId> = {
   "chat.members_changed": "chat",
   "attention.decided": "chat",
   "memory.consolidated": "mind",
+  "interaction.resolved": "social",
   "clock.changed": "world",
 };
 
@@ -86,6 +89,7 @@ export const HIGHLIGHT_KINDS: readonly JournalKind[] = [
   "task.started",
   "task.delayed",
   "memory.consolidated",
+  "interaction.resolved",
 ];
 
 const NOISE_IN_DEFAULT = new Set<JournalKind>([
@@ -408,6 +412,8 @@ export function matchesEventQuery(
           : false) ||
         event.payload.subjects.some((id) => has(names.characterName(id)))
       );
+    case "interaction.resolved":
+      return has(event.payload.summary) || event.payload.intentions.some((item) => has(item.description));
     case "memory.consolidated":
       return (
         has(event.payload.dream) ||
