@@ -3576,6 +3576,21 @@ export class Messaging {
         await this.serial.enqueue("messages", async () => { await this.updateCopy(delivery, copy, { notified: true }); });
       return;
     }
+    // Defer the sender's assistant copy too: direct-chat silence handling
+    // must not wake a character while the shared interaction is being resolved.
+    const shouldDefer =
+      copy.role === "assistant" ||
+      (copy.role === "user" && !copy.notified && copy.readAt === undefined);
+    const deferred = shouldDefer && this.deps.defer
+      ? await this.deps.defer(delivery, copy).catch(() => false)
+      : false;
+    if (deferred) {
+      if (copy.role === "user" && !copy.notified)
+        await this.serial.enqueue("messages", async () => {
+          await this.updateCopy(delivery, copy, { notified: true });
+        });
+      return;
+    }
     if (copy.role === "assistant") await this.awaitAnswer(delivery, copy);
     // A line they already read by opening the chat (`readChat`) is not news.
     if (copy.role === "user" && !copy.notified && copy.readAt !== undefined)
@@ -3583,13 +3598,6 @@ export class Messaging {
         await this.updateCopy(delivery, copy, { notified: true });
       });
     else if (copy.role === "user" && !copy.notified) {
-      const deferred = this.deps.defer
-        ? await this.deps.defer(delivery, copy).catch(() => false)
-        : false;
-      if (deferred) {
-        await this.serial.enqueue("messages", async () => { await this.updateCopy(delivery, copy, { notified: true }); });
-        return;
-      }
       await this.deps.receive(copy.agentId, {
         id: delivery.id,
         sessionKey: copy.sessionKey,
