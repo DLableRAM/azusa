@@ -1,0 +1,50 @@
+import type { InteractionRecords } from "../interactions/records.ts";
+import type { Messaging } from "../messaging/messaging.ts";
+import type { Stage } from "../stage/stage.ts";
+
+/** The live policy and state needed to decide whether a huddle may resolve. */
+export interface AutoresolveLifecycleDeps {
+  readonly records: InteractionRecords;
+  readonly messaging: Pick<Messaging, "membersOf" | "isHuddle">;
+  readonly stage: Pick<Stage, "isSimulated" | "allowsAutoresolve">;
+  readonly cast: () => ReadonlySet<string>;
+  readonly enabled: () => boolean;
+  readonly externallyLinked: (chatId: string) => boolean;
+}
+
+/**
+ * Eligibility is deliberately read at the point of use, rather than cached:
+ * world settings, cast membership, stage and bridge links can all change while
+ * a caller is preparing an interaction.
+ */
+export interface AutoresolveLifecycle {
+  eligible(chatId: string): Promise<boolean>;
+  invalidate(chatId: string): Promise<void>;
+  invalidateAll(): Promise<void>;
+}
+
+export function createAutoresolveLifecycle(
+  deps: AutoresolveLifecycleDeps,
+): AutoresolveLifecycle {
+  const eligible = async (chatId: string): Promise<boolean> => {
+    if (!deps.enabled() || deps.externallyLinked(chatId)) return false;
+    if (!(await deps.messaging.isHuddle(chatId))) return false;
+    const participants = await deps.messaging.membersOf(chatId);
+    if (participants.length < 2) return false;
+    const cast = deps.cast();
+    if (participants.some((id) => !cast.has(id))) return false;
+    const simulated = await Promise.all(
+      participants.map(async (id) =>
+        (await deps.stage.isSimulated(id)) &&
+        (await deps.stage.allowsAutoresolve(id)),
+      ),
+    );
+    return simulated.every(Boolean);
+  };
+
+  return {
+    eligible,
+    invalidate: (chatId) => deps.records.invalidate(chatId),
+    invalidateAll: () => deps.records.invalidateAll(),
+  };
+}
