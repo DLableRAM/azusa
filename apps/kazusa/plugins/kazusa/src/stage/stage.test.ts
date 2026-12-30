@@ -25,6 +25,26 @@ function memoryStore(): StageStore {
 }
 
 describe("stage", () => {
+  it("defaults to autoresolve and keeps the preference across stage and play changes", async () => {
+    const stage = createStage(memoryStore(), {
+      defaultOnstage: true,
+      cast: [],
+    });
+    expect(await stage.allowsAutoresolve("airi")).toBe(true);
+    await stage.setAutoresolve("airi", false, T0);
+    expect(await stage.allowsAutoresolve("airi")).toBe(false);
+    await stage.set("airi", false, T0 + HOUR);
+    expect(await stage.allowsAutoresolve("airi")).toBe(false);
+    await stage.set("airi", true, T0 + 2 * HOUR);
+    expect(await stage.allowsAutoresolve("airi")).toBe(false);
+    await stage.setPlayer("airi", SENSEI, T0 + 3 * HOUR);
+    expect(await stage.allowsAutoresolve("airi")).toBe(false);
+    await stage.setPlayer("airi", undefined, T0 + 4 * HOUR);
+    expect(await stage.allowsAutoresolve("airi")).toBe(false);
+    await stage.setAutoresolve("airi", true, T0 + 5 * HOUR);
+    expect(await stage.allowsAutoresolve("airi")).toBe(true);
+  });
+
   it("keeps a chosen cast onstage when others start off", async () => {
     const stage = createStage(memoryStore(), {
       defaultOnstage: false,
