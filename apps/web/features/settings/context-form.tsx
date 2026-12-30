@@ -55,6 +55,7 @@ function buildFormSchema(t: ContextTranslations) {
       placesLimit: whole(0, 50, "places"),
       maxConcurrentBrains: whole(1, 200, "characters"),
       answerPlayersFirst: z.boolean(),
+      prioritizeDiscordGuests: z.boolean(),
     })
     .superRefine((values, ctx) => {
       if (!values.contextUnlimited) {
@@ -73,7 +74,10 @@ function buildFormSchema(t: ContextTranslations) {
 
 type FormValues = z.infer<ReturnType<typeof buildFormSchema>>;
 type FieldName = keyof FormValues;
-type SwitchName = "contextUnlimited" | "answerPlayersFirst";
+type SwitchName =
+  | "contextUnlimited"
+  | "answerPlayersFirst"
+  | "prioritizeDiscordGuests";
 type NumberName = Exclude<FieldName, SwitchName>;
 type DraftValues = {
   [K in FieldName]: K extends NumberName ? number | null : boolean;
@@ -87,6 +91,7 @@ const SETTING_OF: Record<FieldName, SettingKey> = {
   placesLimit: "placesLimit",
   maxConcurrentBrains: "maxConcurrentBrains",
   answerPlayersFirst: "answerPlayersFirst",
+  prioritizeDiscordGuests: "prioritizeDiscordGuests",
 };
 
 const NUMBERS: Record<
@@ -171,6 +176,7 @@ function valuesOf(settings: ContextConfig): FormValues {
     placesLimit: settings.placesLimit,
     maxConcurrentBrains: settings.maxConcurrentBrains,
     answerPlayersFirst: settings.answerPlayersFirst,
+    prioritizeDiscordGuests: settings.prioritizeDiscordGuests,
   };
 }
 
@@ -184,6 +190,7 @@ function settingsOf(values: FormValues): ContextConfig {
     placesLimit: values.placesLimit,
     maxConcurrentBrains: values.maxConcurrentBrains,
     answerPlayersFirst: values.answerPlayersFirst,
+    prioritizeDiscordGuests: values.prioritizeDiscordGuests,
   };
 }
 
@@ -470,6 +477,14 @@ export function ContextFields({ draft }: { draft: ContextDraft }) {
               hint={t("fields.answerPlayersFirst.hint")}
               checked={draft.values.answerPlayersFirst}
               onCheckedChange={(on) => draft.update("answerPlayersFirst", on)}
+            />
+            <SwitchRow
+              label={t("fields.prioritizeDiscordGuests.label")}
+              hint={t("fields.prioritizeDiscordGuests.hint")}
+              checked={draft.values.prioritizeDiscordGuests}
+              onCheckedChange={(on) =>
+                draft.update("prioritizeDiscordGuests", on)
+              }
             />
           </div>
         </SettingsSection>
