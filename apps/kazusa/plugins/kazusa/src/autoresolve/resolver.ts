@@ -65,6 +65,7 @@ export interface InteractionCompletionRequest {
   readonly purpose: "kazusa.autoresolve.interaction";
   readonly maxTokens: number;
   readonly temperature: number;
+  readonly responseFormat: Readonly<Record<string, unknown>>;
   readonly signal?: AbortSignal;
 }
 
@@ -147,6 +148,33 @@ export function createInteractionResolver(deps: {
         purpose: "kazusa.autoresolve.interaction",
         maxTokens: 1_200,
         temperature: 0.2,
+        responseFormat: {
+          type: "json_schema",
+          json_schema: {
+            name: "kazusa_interaction_outcome",
+            strict: true,
+            schema: {
+              type: "object",
+              properties: {
+                summary: { type: "string" },
+                intentions: {
+                  type: "array",
+                  items: {
+                    type: "object",
+                    properties: {
+                      characterId: { type: "string" },
+                      description: { type: "string" },
+                    },
+                    required: ["characterId", "description"],
+                    additionalProperties: false,
+                  },
+                },
+              },
+              required: ["summary", "intentions"],
+              additionalProperties: false,
+            },
+          },
+        },
         ...(signal ? { signal } : {}),
       });
       signal?.throwIfAborted();
