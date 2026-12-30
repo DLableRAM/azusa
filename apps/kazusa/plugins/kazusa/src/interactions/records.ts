@@ -33,7 +33,7 @@ export interface InteractionRecord {
 export type InteractionStore = StateStore<InteractionRecord>;
 
 const PARTICIPANT_ID = z.string().min(1).max(128);
-const OUTCOME = z.strictObject({
+export const InteractionOutcomeSchema = z.strictObject({
   summary: z.string().trim().min(1).max(8_000),
   intentions: z.array(
     z.strictObject({
@@ -172,7 +172,7 @@ export function createInteractionRecords(
         )
           return undefined;
 
-        const outcome = OUTCOME.parse(input);
+        const outcome = InteractionOutcomeSchema.parse(input);
         if (
           outcome.intentions.some(
             ({ characterId }) => !candidate.participants.includes(characterId),
