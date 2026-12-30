@@ -185,55 +185,29 @@ export function feelingsLine(
     .join("; ");
 }
 
-const ARROW = "→";
-
-/**
- * Every `current→afterwards` value. Asking for the transition makes the model
- * compare against how it feels now. An unchanged one (`fine→fine`) is accepted
- * and means no change: rejecting it only cost the model a retry, live.
- */
-export function transitions(config: DesiresConfig): string[] {
-  const states = config.states.map(({ name }) => name);
-  return states.flatMap((from) => states.map((to) => `${from}${ARROW}${to}`));
-}
-
-/** The afterwards state of a `current→afterwards` value. */
-export function targetOf(transition: string): string {
-  return transition.slice(transition.indexOf(ARROW) + ARROW.length);
-}
-
-/** Whether a `current→afterwards` value names no change. */
-export function isUnchanged(transition: string): boolean {
-  return (
-    transition.slice(0, transition.indexOf(ARROW)) === targetOf(transition)
-  );
-}
-
 /**
  * The task tools' `afterwards` parameter, generated from the catalog. Each
- * value is `current→afterwards` in the catalog's levels, said once in prose
- * rather than as an enum of every pair (16 strings, in both task tools): the
- * extension validates them (`prepare`) and names the valid ones when it can't.
+ * value is the desired final state; the current state is read from the
+ * character's desire record when the task starts.
  */
 export function afterwardsParameter(
   config: DesiresConfig,
 ): Record<string, unknown> {
-  // No per-desire properties: models fill every listed property like a form,
-  // so the desires are named once in prose and only values are constrained.
   const desires = config.catalog
     .map(({ name, description }) => `${name}: ${description}`)
-    .join("\n");
+    .join("\\n");
   const levels = config.states.map(({ name }) => name).join(", ");
-  // Its wording is `kazusa-tools#start_task.afterwards`; this is its `{data}`.
   return {
     type: "object",
-    description: `${desires}\nLevels, lowest first: ${levels}.`,
+    description: `${desires}\\nAllowed target states, lowest first: ${levels}.`,
     propertyNames: { enum: config.catalog.map(({ name }) => name) },
-    additionalProperties: { type: "string" },
+    additionalProperties: { type: "string", enum: config.states.map(({ name }) => name) },
   };
 }
 
-/** `delay_task`'s copy, pointing at `start_task` instead of repeating it. */
-export function delayAfterwardsParameter(): Record<string, unknown> {
-  return { type: "object", additionalProperties: { type: "string" } };
+/** `delay_task` uses the same desire names and target-state values. */
+export function delayAfterwardsParameter(
+  config: DesiresConfig,
+): Record<string, unknown> {
+  return afterwardsParameter(config);
 }
