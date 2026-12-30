@@ -72,7 +72,10 @@ const KEY = "world";
  * /kazusa/simulation/settings`, `POST /kazusa/simulation/settings/save`). A
  * save applies at once.
  */
-export function registerSimulation(api: OpenClawPluginApi): void {
+export function registerSimulation(
+  api: OpenClawPluginApi,
+  changed?: () => void,
+): void {
   const store = () =>
     api.runtime.state.openKeyedStore<SimulationOverrides>({
       namespace: "simulationSettings",
@@ -89,7 +92,10 @@ export function registerSimulation(api: OpenClawPluginApi): void {
       const saved = SimulationOverridesSchema.safeParse(
         (await store().lookup(KEY)) ?? {},
       );
-      if (saved.success) shared[CHOSEN] = saved.data;
+      if (saved.success) {
+        shared[CHOSEN] = saved.data;
+        changed?.();
+      }
     } catch (error) {
       api.logger.warn(
         `Simulation: can't read the world's settings; using the config's: ${String(error)}`,
@@ -107,6 +113,7 @@ export function registerSimulation(api: OpenClawPluginApi): void {
     );
     await store().register(KEY, overrides);
     shared[CHOSEN] = overrides;
+    changed?.();
     sendJson(res, 200, read());
   });
 }
