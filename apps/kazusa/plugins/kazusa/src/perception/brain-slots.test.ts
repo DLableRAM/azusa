@@ -1,5 +1,26 @@
 import { describe, expect, it, vi } from "vitest";
-import { BrainSlots } from "./brain-slots.ts";
+import { BrainSlots, headStartMs } from "./brain-slots.ts";
+import type { Stimulus } from "../stimulus.ts";
+
+describe("Discord guest priority", () => {
+  const line = (sender: string): Stimulus => ({
+    id: sender,
+    sessionKey: "agent:alice:chat:group:lounge",
+    sender,
+    text: "hello",
+    timestamp: 0,
+  });
+
+  it("does not prioritize guests by default, but can give them the group head start", () => {
+    expect(headStartMs([line("guest:discord-123")])).toBe(0);
+    expect(headStartMs([line("guest:discord-123")], true)).toBe(120_000);
+  });
+
+  it("keeps player priority and guest priority independent", () => {
+    expect(headStartMs([{ ...line("user:123"), byPlayer: true }])).toBe(120_000);
+    expect(headStartMs([line("guest:discord-123")], false)).toBe(0);
+  });
+});
 
 describe("BrainSlots", () => {
   it("grants waiters in the order they asked, as the limit allows", () => {
