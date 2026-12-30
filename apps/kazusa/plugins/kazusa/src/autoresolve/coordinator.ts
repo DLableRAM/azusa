@@ -70,6 +70,10 @@ export function createAutoresolveCoordinator(deps: {
           Math.max(deps.now(), messages[messages.length - 1]!.at),
         );
         if (!record) { await replay(chatId); return; }
+        if (!(await deps.lifecycle.eligible(chatId))) {
+          await replay(chatId, "eligibility-lost-after-resolution");
+          return;
+        }
         await deps.messaging.postInteractionSummary(record);
         pending.delete(chatId);
         deps.log("autoresolve resolved chat=" + chatId + " record=" + record.id + " lines=" + messages.length);

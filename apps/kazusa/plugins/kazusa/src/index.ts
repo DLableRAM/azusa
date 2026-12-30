@@ -674,6 +674,12 @@ export default definePluginEntry({
     });
     const interactionResolver = createInteractionResolver({
       records: interactionRecords,
+      isCurrent: async (candidate) => {
+        const members = [...(await messaging.membersOf(candidate.chatId))].sort();
+        return members.length === candidate.participants.length &&
+          members.every((id, position) => id === candidate.participants[position]) &&
+          autoresolveLifecycle!.eligible(candidate.chatId);
+      },
       complete: async (request) => {
         const result = await api.runtime.llm.complete({
           systemPrompt: request.systemPrompt, messages: request.messages,

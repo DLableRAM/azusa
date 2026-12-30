@@ -120,6 +120,8 @@ export function createInteractionResolver(deps: {
   readonly complete: (
     request: InteractionCompletionRequest,
   ) => Promise<InteractionCompletionResult>;
+  /** Recheck live membership and policy after generation, before committing. */
+  readonly isCurrent?: (candidate: InteractionCandidate) => Promise<boolean>;
 }): InteractionResolver {
   return {
     resolve: async (candidate, input, closedAt, signal) => {
@@ -198,6 +200,10 @@ export function createInteractionResolver(deps: {
       const outcome: InteractionOutcome = InteractionOutcomeSchema.parse(decoded);
       if (outcome.intentions.some(({ characterId }) => !members.has(characterId)))
         throw new Error("Interaction resolver assigned an intention to a non-participant.");
+      if (deps.isCurrent && !(await deps.isCurrent(candidate))) {
+        await deps.records.invalidate(candidate.chatId);
+        return undefined;
+      }
 
       return deps.records.commit(candidate, outcome, closedAt);
     },
