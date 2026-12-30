@@ -631,14 +631,13 @@ export default definePluginEntry({
     api.lifecycle.onDispose?.(
       messaging.onEvent((event) => {
         if (event.type === "chats") {
-          if (event.chatId.startsWith("huddle:")) {
-            void (
-              autoresolveLifecycle?.invalidate(event.chatId) ??
-              interactionRecords.invalidate(event.chatId)
-            ).catch((error: unknown) =>
-              api.logger.warn("Autoresolve invalidation failed: " + String(error)),
-            );
-          }
+          // Membership changes invalidate any text chat or huddle candidate.
+          void (
+            autoresolveLifecycle?.invalidate(event.chatId) ??
+            interactionRecords.invalidate(event.chatId)
+          ).catch((error: unknown) =>
+            api.logger.warn("Autoresolve invalidation failed: " + String(error)),
+          );
           return;
         }
         if (event.type !== "message") return;
