@@ -178,7 +178,7 @@ export function createAutoresolveCoordinator(deps: {
       if (currentMembers.length < 2) return;
       const histories = await Promise.all(currentMembers.map((id) => deps.records.forParticipant(id, 100)));
       const previousRecord = histories.flat().filter((record) => record.chatId === chatId).sort((a, b) => b.closedAt - a.closedAt)[0];
-      if (!previousRecord) return;
+      if (!previousRecord || !previousRecord.participants.every((id) => currentMembers.includes(id))) return;
       const newcomers = currentMembers.filter((id) => !previousRecord.participants.includes(id));
       if (!newcomers.length) return;
       await deps.messaging.postInteractionSummary(previousRecord, newcomers);
