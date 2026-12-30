@@ -24,8 +24,8 @@ import {
   ReleasePayloadSchema,
   type PlayResponse,
   type PlayedActivityResponse,
-  StagePayloadSchema,
   CharacterAutoresolvePayloadSchema,
+  StagePayloadSchema,
   type CharacterAutoresolveResponse,
   type StageResponse,
 } from "@kazusa/client";
