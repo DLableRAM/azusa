@@ -134,8 +134,16 @@ export function createInteractionResolver(deps: {
       const members = new Set(candidate.participants);
       if (context.messages.some(({ speakerId }) => !members.has(speakerId)))
         throw new Error("Shared dialogue contains a non-participant speaker.");
+      if (context.messages.some(({ at }, index) =>
+        at < candidate.startedAt || at > closedAt ||
+        (index > 0 && at < context.messages[index - 1]!.at),
+      ))
+        throw new Error("Shared dialogue timestamps must be ordered within the interaction.");
       if (candidate.continuedFrom !== context.previous?.id)
         throw new Error("Previous interaction does not match the candidate continuation.");
+      if (context.previous &&
+          !context.previous.participants.some((id) => members.has(id)))
+        throw new Error("A continuation must retain at least one previous participant.");
       if (context.previous &&
           context.previous.intentions.some(({ characterId }) =>
             !context.previous!.participants.includes(characterId),
