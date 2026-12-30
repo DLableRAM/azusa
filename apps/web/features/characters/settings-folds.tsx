@@ -3,13 +3,15 @@
 import type { ContextSettings, ContextSettingsResponse } from "@kazusa/client";
 import { useId, useState } from "react";
 import { useTranslations } from "use-intl";
-import { useCharacter } from "@/hooks/use-characters";
+import { useCharacter, useCharacterStatus } from "@/hooks/use-characters";
+import { useStage } from "@/hooks/use-stage";
 import { useContextSettings } from "@/hooks/use-context-settings";
 import { useModels } from "@/hooks/use-models";
 import type { EntityRef } from "@/lib/state/entity-ref";
 import { Button } from "@/ui/button";
 import { Dialog, DialogClose, DialogPanel, DialogTrigger } from "@/ui/dialog";
 import { Note } from "@/ui/note";
+import { SwitchRow } from "@/ui/switch";
 import {
   CONTEXT_DOCS_URL,
   ContextFields,
@@ -94,6 +96,41 @@ export function CharacterModelSection({ entity }: { entity: EntityRef }) {
       </Button>
     </div>
   );
+}
+
+/** Whether this character may take part in cheap NPC-only interactions. */
+export function CharacterAutoresolveSection({
+  entity,
+}: {
+  entity: EntityRef;
+}) {
+  const t = useTranslations("characters.settingsFolds.autoresolve");
+  const status = useCharacterStatus(entity.id);
+  const { setAutoresolve } = useStage();
+  if (!status) return <Note>{t("loading")}</Note>;
+  return (
+    <SwitchRow
+      label={t("label")}
+      hint={t("hint")}
+      checked={status.allowAutoresolve !== false}
+      disabled={!setAutoresolve}
+      onCheckedChange={(allowed) => {
+        void setAutoresolve?.(entity.id, allowed);
+      }}
+    />
+  );
+}
+
+export function CharacterAutoresolveSummary({
+  entity,
+}: {
+  entity: EntityRef;
+}) {
+  const t = useTranslations("characters.settingsFolds.autoresolve");
+  const status = useCharacterStatus(entity.id);
+  return status?.allowAutoresolve === false
+    ? t("disabled")
+    : t("enabled");
 }
 
 export function CharacterModelSummary({ entity }: { entity: EntityRef }) {
