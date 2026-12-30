@@ -851,3 +851,96 @@ describe("making and deleting a character", () => {
     }
   });
 });
+
+
+  it("changes a character's autoresolve preference and broadcasts the status", async () => {
+    const routes = new Map<
+      string,
+      (req: IncomingMessage, res: ServerResponse) => Promise<boolean>
+    >();
+    const api = {
+      config: {
+        gateway: { auth: { token: "test-service-token" } },
+        agents: { entries: { airi: {} } },
+      },
+      pluginConfig: {},
+      registerHttpRoute: vi.fn((opts) => routes.set(opts.path, opts.handler)),
+    } as unknown as OpenClawPluginApi;
+    Object.assign(api, {
+      runtime: { ...api.runtime, config: { current: () => api.config } },
+    });
+    let allowed = true;
+    const setAutoresolve = vi.fn(async (_id: string, value: boolean) => {
+      allowed = value;
+      return undefined;
+    });
+    const broadcaster = new KazusaRealtimeBroadcaster();
+    const events: unknown[] = [];
+    broadcaster.subscribe((event) => events.push(event));
+    registerCharactersHttp(api, {
+      taskman: {
+        store: { lookup: vi.fn(async () => undefined) },
+        onTaskChange: vi.fn(() => () => {}),
+      } as never,
+      perception: {
+        getBrainState: vi.fn(async () => ({ brain: "idle", queued: 0 })),
+        onBrainStateChange: vi.fn(() => () => {}),
+      } as never,
+      messaging: {
+        getComposingChats: vi.fn(() => []),
+        onEvent: vi.fn(() => () => {}),
+      } as never,
+      broadcaster,
+      stage: {
+        isOnstage: async () => true,
+        lookup: async () => ({
+          onstage: true,
+          since: 1,
+          allowAutoresolve: allowed,
+        }),
+        setAutoresolve,
+      },
+      now: () => 123,
+      setOnstage: vi.fn(async () => {}),
+      stopTurn: vi.fn(),
+      removePage: vi.fn(() => []),
+      hasPageOn: vi.fn(() => false),
+      forget: vi.fn(async () => {}),
+      players: watching,
+      absence: { expect: vi.fn() },
+      play: vi.fn(async () => {}),
+    });
+
+    const req = Object.assign(
+      Readable.from([
+        Buffer.from(JSON.stringify({ id: "airi", allowAutoresolve: false })),
+      ]),
+      {
+        method: "POST",
+        url: "/kazusa/character/autoresolve",
+        headers: { authorization: "Bearer test-service-token" },
+        socket: new Socket(),
+      },
+    );
+    let status = 0;
+    let json = "";
+    await routes.get("/kazusa/character/autoresolve")!(
+      req as unknown as IncomingMessage,
+      {
+        writeHead: (code: number) => (status = code),
+        setHeader: vi.fn(),
+        end: (body: string) => (json = body),
+      } as unknown as ServerResponse,
+    );
+
+    expect(status).toBe(200);
+    expect(setAutoresolve).toHaveBeenCalledWith("airi", false, 123);
+    expect(JSON.parse(json).status.allowAutoresolve).toBe(false);
+    expect(events).toContainEqual(
+      expect.objectContaining({
+        type: "status",
+        characterId: "airi",
+        status: expect.objectContaining({ allowAutoresolve: false }),
+      }),
+    );
+  });
