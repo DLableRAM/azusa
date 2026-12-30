@@ -23,14 +23,17 @@ export function registerContextHttp(api: OpenClawPluginApi): void {
   const route = createRouteRegistrar(api);
   const settings = contextSettings(api);
   const base = () => contextSettingsBase(api.pluginConfig);
+  let worldSettingsRevision = 0;
+  const restoringRevision = worldSettingsRevision;
   // Restore the retained world choice into the process-wide scheduler on start.
   void settings
     .resolve(base())
     .then(({ effective }) => {
+      if (worldSettingsRevision !== restoringRevision) return;
       sharedBrainSlots().choosePrioritizeDiscordGuests(
         effective.prioritizeDiscordGuests,
       );
-    })
+    }
     .catch((error: unknown) => {
       api.logger.warn(
         `Context settings: can't restore Discord guest priority: ${String(error)}`,
@@ -82,6 +85,7 @@ export function registerContextHttp(api: OpenClawPluginApi): void {
     }
     const saved = await settings.save(overrides, agentId);
     if (agentId === undefined) {
+      worldSettingsRevision += 1;
       sharedBrainSlots().choosePlayersFirst(saved.answerPlayersFirst);
       sharedBrainSlots().choosePrioritizeDiscordGuests(
         saved.prioritizeDiscordGuests,
