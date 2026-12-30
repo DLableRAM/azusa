@@ -213,7 +213,8 @@
   "hooks": {
     "stage": {
       "bringOnstageError": "Couldn't bring them onstage",
-      "sendOffstageError": "Couldn't send them offstage"
+      "sendOffstageError": "Couldn't send them offstage",
+      "autoresolveError": "Couldn't change their autoresolve setting"
     },
     "models": {
       "switchError": "Couldn't switch models",
@@ -1602,7 +1603,8 @@
         "friends": "Friends",
         "recent": "Recent",
         "model": "Model",
-        "context": "Context"
+        "context": "Context",
+        "autoresolve": "Autoresolve"
       }
     },
     "friends": {
@@ -1874,7 +1876,14 @@
         "followsWorld": "Follows the world's settings.",
         "customize": "Customize",
         "summaryWorld": "Follows the world",
-        "summaryOwn": "{count, plural, one {# of their own} other {# of their own}}"
+        "summaryOwn": "{count, plural, one {# of their own} other {# of their own}}",
+      "autoresolve": {
+        "label": "Allow autoresolve",
+        "hint": "When enabled, this character may take part in eligible NPC-only interactions without a full character turn.",
+        "enabled": "Allowed",
+        "disabled": "Disabled",
+        "loading": "Loading autoresolve setting…"
+      }
       }
     },
     "stageDialog": {
@@ -2925,6 +2934,10 @@
       "reset": "Reset",
       "savedToast": "Simulation settings saved",
       "sections": {
+        "autoresolve": {
+          "title": "NPC interaction autoresolve",
+          "description": "Allow eligible NPC-to-NPC interactions to be handled without full character turns."
+        },
         "minor": {
           "title": "Minor characters",
           "description": "Characters no player has written to in a while."
@@ -2934,6 +2947,10 @@
         }
       },
       "fields": {
+        "autoresolveEnabled": {
+          "label": "Enable autoresolve",
+          "hint": "Characters can still opt out individually. Human-facing and linked Discord conversations are never autoresolved."
+        },
         "slow": {
           "label": "Slow them down",
           "hint": "They think less often, which saves tokens. A player's message speeds them up again."
