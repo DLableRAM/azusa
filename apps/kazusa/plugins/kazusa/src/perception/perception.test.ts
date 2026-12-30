@@ -917,6 +917,7 @@ describe("Scoring private texts", () => {
   it("stops looking at an unanswered text when slowed too", async () => {
     const h = phone(() => ({ left: "STUCK", pull: "COMPELS", free: "YES" }), {
       simulation: () => ({
+        autoresolveEnabled: true,
         slowAfterHours: 6,
         slowTurnMinutes: 90,
         minActivityMinutes: 10,
@@ -4710,6 +4711,7 @@ describe.each([
   const MINUTE = 60_000;
   const HOUR = 60 * MINUTE;
   const SETTINGS = {
+    autoresolveEnabled: true,
     slowAfterHours: 6 as number | "never",
     slowTurnMinutes: 90,
     minActivityMinutes: 10,
