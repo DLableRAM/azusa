@@ -33,16 +33,17 @@ export function createAutoresolveLifecycle(
     if (!deps.enabled() || deps.externallyLinked(chatId)) return false;
     if (!FIRST_PARTY_CHAT.test(chatId) || participants.length < 2) return false;
     const current = await deps.messaging.membersOf(chatId);
-    if (chatId.startsWith("huddle:")) {
-      // A closed encounter has no current members; a still-open one may only
-      // have lost original participants, never gained a new participant.
-      if (current.some((id) => !participants.includes(id))) return false;
-    } else if (current.length !== participants.length ||
-      current.some((id) => !participants.includes(id))) return false;
+    if (!chatId.startsWith("huddle:") &&
+      (current.length !== participants.length || current.some((id) => !participants.includes(id)))) return false;
+    // A huddle may have gained or lost participants while its previous
+    // encounter is being closed. Validate both the captured cast and everyone
+    // currently present: eligible NPC arrivals can begin the next encounter,
+    // while a human or opted-out arrival forces normal Perception.
+    const toValidate = [...new Set([...participants, ...current])];
     const cast = deps.cast();
-    if (participants.some((id) => !cast.has(id))) return false;
+    if (toValidate.some((id) => !cast.has(id))) return false;
     const simulated = await Promise.all(
-      participants.map(async (id) =>
+      toValidate.map(async (id) =>
         (await deps.stage.isSimulated(id)) &&
         (await deps.stage.allowsAutoresolve(id)),
       ),

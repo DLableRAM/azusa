@@ -67,6 +67,16 @@ describe("NPC huddle autoresolve encounters", () => {
     await expect(state.coordinator.defer(goodbye, {} as never)).resolves.toBe(true);
   });
 
+  it("closes the prior encounter cleanly when another eligible NPC joins", async () => {
+    const state = setup();
+    await state.coordinator.observe(delivery("1", "aru"));
+    state.setMembers(["aru", "yuzu", "jun"]);
+    await state.coordinator.membershipChanged("huddle:club-room", ["aru", "yuzu"], ["aru", "yuzu", "jun"]);
+
+    expect(state.resolver.resolve).toHaveBeenCalledOnce();
+    expect(state.messaging.replayDeferred).not.toHaveBeenCalled();
+  });
+
   it("replays buffered dialogue when a human or ineligible participant joins", async () => {
     const state = setup();
     const line = delivery("1", "aru");

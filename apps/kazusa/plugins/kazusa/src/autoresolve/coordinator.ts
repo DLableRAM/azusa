@@ -165,8 +165,7 @@ export function createAutoresolveCoordinator(deps: {
         const state = pending.get(chatId);
         const sorted = [...members].sort();
         const changed = state && (state.participants.length !== sorted.length || state.participants.some((id, index) => id !== sorted[index]));
-        const addedParticipant = state && members.some((id) => !state.participants.includes(id));
-        if (state && chatId.startsWith("huddle:") && changed && !addedParticipant) {
+        if (state && chatId.startsWith("huddle:") && changed) {
           if (await deps.lifecycle.eligibleParticipants(chatId, state.participants)) {
             if (state.timer) clearTimeout(state.timer);
             closeEncounter = true;
