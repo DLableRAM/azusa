@@ -2857,6 +2857,10 @@
         "answerPlayersFirst": {
           "label": "Answer players first",
           "hint": "Characters replying to you or another player get a head start in line, a longer one when it's one-to-one. Off, everyone goes in the order they asked. Those already in line keep their place."
+        },
+        "prioritizeDiscordGuests": {
+          "label": "Prioritize Discord guests",
+          "hint": "Unlinked Discord guests in group chats get the same queue head start as players. This does not make them website players or change their guest identity."
         }
       },
       "units": {
