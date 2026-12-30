@@ -1876,7 +1876,8 @@
         "followsWorld": "Follows the world's settings.",
         "customize": "Customize",
         "summaryWorld": "Follows the world",
-        "summaryOwn": "{count, plural, one {# of their own} other {# of their own}}",
+        "summaryOwn": "{count, plural, one {# of their own} other {# of their own}}"
+      },
       "autoresolve": {
         "label": "Allow autoresolve",
         "hint": "When enabled, this character may take part in eligible NPC-only interactions without a full character turn.",
@@ -1885,8 +1886,7 @@
         "loading": "Loading autoresolve setting…"
       }
       }
-    },
-    "stageDialog": {
+"stageDialog": {
       "title": "Who's active",
       "description": "Active characters think, act and spend tokens. Inactive characters are frozen until made active again.",
       "cancel": "Cancel",
