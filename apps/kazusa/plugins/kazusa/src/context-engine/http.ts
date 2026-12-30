@@ -70,6 +70,9 @@ export function registerContextHttp(api: OpenClawPluginApi): void {
     const saved = await settings.save(overrides, agentId);
     if (agentId === undefined) {
       sharedBrainSlots().choosePlayersFirst(saved.answerPlayersFirst);
+      sharedBrainSlots().choosePrioritizeDiscordGuests(
+        saved.prioritizeDiscordGuests,
+      );
       // Those waiting for a turn get one now if the limit went up.
       sharedBrainSlots().choose(
         saved.maxConcurrentBrains,
