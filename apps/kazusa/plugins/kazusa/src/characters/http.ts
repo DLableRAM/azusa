@@ -167,6 +167,8 @@ export async function resolveCharacterStatus(
       Stage,
       "isOnstage" | "lookup" | "setAutoresolve"
     >;
+    /** Current world time, used when a preference creates the first stage record. */
+    readonly now?: () => number | Promise<number>;
   },
 ): Promise<CharacterStatus> {
   const [task, brainState, onstage, stageRecord] = await Promise.all([
@@ -357,7 +359,8 @@ export function registerCharactersHttp(
       sendJson(res, 404, { error: `Character not found: ${id}` });
       return;
     }
-    await deps.stage.setAutoresolve(id, allowAutoresolve, Date.now());
+    const at = deps.now ? await deps.now() : Date.now();
+    await deps.stage.setAutoresolve(id, allowAutoresolve, at);
     const status = await resolveCharacterStatus(id, statusDeps);
     deps.broadcaster.broadcast({ type: "status", characterId: id, status });
     sendJson(res, 200, { status } satisfies CharacterAutoresolveResponse);
