@@ -12,3 +12,20 @@ export async function setStage(
   });
   return StageResponseSchema.parse(data);
 }
+
+
+/** Changes whether one character may take part in autoresolved interactions. */
+export async function setCharacterAutoresolve(
+  id: string,
+  allowAutoresolve: boolean,
+): Promise<import("@kazusa/client").CharacterAutoresolveResponse> {
+  const {
+    CharacterAutoresolveResponseSchema,
+  } = await import("@kazusa/client");
+  return CharacterAutoresolveResponseSchema.parse(
+    await postJson<unknown>(buildUrl("/kazusa/character/autoresolve"), {
+      id,
+      allowAutoresolve,
+    }),
+  );
+}
