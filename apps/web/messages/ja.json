@@ -1876,7 +1876,8 @@
         "followsWorld": "ワールドの設定に従います。",
         "customize": "カスタマイズ",
         "summaryWorld": "ワールドに従う",
-        "summaryOwn": "{count, plural, other {個別設定 #件}}",
+        "summaryOwn": "{count, plural, other {個別設定 #件}}"
+      },
       "autoresolve": {
         "label": "自動処理を許可",
         "hint": "有効にすると、このキャラクターは条件を満たすNPC同士の会話に通常のキャラクターターンを使わず参加できます。",
@@ -1885,8 +1886,7 @@
         "loading": "自動処理の設定を読み込み中…"
       }
       }
-    },
-    "stageDialog": {
+"stageDialog": {
       "title": "アクティブ管理",
       "description": "アクティブなキャラクターは考え、行動し、トークンを消費します。非アクティブなキャラクターは再び有効にするまで停止します。",
       "cancel": "キャンセル",
