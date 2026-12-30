@@ -2046,14 +2046,17 @@ export class Messaging {
 
   /** Re-admit deferred dialogue to ordinary Perception after eligibility is lost. */
   async replayDeferred(deliveries: readonly MessageDelivery[]): Promise<void> {
-    for (const delivery of deliveries) for (const copy of delivery.copies) {
-      if (copy.role !== "user") continue;
+    for (const delivery of deliveries) {
+      const currentMembers = new Set(await this.membersOf(delivery.chatId));
+      for (const copy of delivery.copies) {
+        if (copy.role !== "user" || copy.readAt !== undefined || !currentMembers.has(copy.agentId)) continue;
       await this.deps.receive(copy.agentId, {
         id: delivery.id, sessionKey: copy.sessionKey, sender: delivery.sender,
         senderName: delivery.senderName, text: heardAs(delivery.params), timestamp: delivery.timestamp,
         ...(delivery.byPlayer ? { byPlayer: true, oneToOne: delivery.audience.every((id) => id === delivery.sender || id === copy.agentId) } : {}),
         ...(delivery.chatId.startsWith("huddle:") && this.deps.store.linesUpTo(delivery.chatId, delivery.sequence) <= OPENING_LINES ? { opening: true } : {}),
       });
+      }
     }
   }
 
