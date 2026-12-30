@@ -2025,7 +2025,9 @@ export class Messaging {
           (recipients && recipients.some((id) => !target.members.includes(id))))
         throw new Error("Cannot publish an interaction summary after chat membership changed.");
       const sender = record.participants[0]!;
-      const requestId = "autoresolve:" + record.id + (recipients?.length ? ":" + [...recipients].sort().join(",") : "");
+      const requestId = recipients?.length
+        ? messagingId(["autoresolve-handoff", record.id, ...[...recipients].sort()])
+        : "autoresolve:" + record.id;
       const id = messagingId([sender, requestId]);
       if (this.deliveries.has(id) || (await this.deps.store.lookup(id))) return;
       await this.accept(sender, await this.nameOf(sender), target, id, {
@@ -3578,7 +3580,9 @@ export class Messaging {
         await this.updateCopy(delivery, copy, { notified: true });
       });
     else if (copy.role === "user" && !copy.notified) {
-      const deferred = await this.deps.defer?.(delivery, copy).catch(() => false) ?? false;
+      const deferred = this.deps.defer
+        ? await this.deps.defer(delivery, copy).catch(() => false)
+        : false;
       if (deferred) {
         await this.serial.enqueue("messages", async () => { await this.updateCopy(delivery, copy, { notified: true }); });
         return;
