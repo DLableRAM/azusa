@@ -195,13 +195,16 @@ export function afterwardsParameter(
 ): Record<string, unknown> {
   const desires = config.catalog
     .map(({ name, description }) => `${name}: ${description}`)
-    .join("\\n");
+    .join("\n");
   const levels = config.states.map(({ name }) => name).join(", ");
   return {
     type: "object",
-    description: `${desires}\\nAllowed target states, lowest first: ${levels}.`,
+    description: `${desires}\nAllowed target states, lowest first: ${levels}.`,
     propertyNames: { enum: config.catalog.map(({ name }) => name) },
-    additionalProperties: { type: "string", enum: config.states.map(({ name }) => name) },
+    additionalProperties: {
+      type: "string",
+      enum: config.states.map(({ name }) => name),
+    },
   };
 }
 
