@@ -213,7 +213,8 @@
   "hooks": {
     "stage": {
       "bringOnstageError": "アクティブにできませんでした",
-      "sendOffstageError": "非アクティブにできませんでした"
+      "sendOffstageError": "非アクティブにできませんでした",
+      "autoresolveError": "自動処理の設定を変更できませんでした"
     },
     "models": {
       "switchError": "モデルを切り替えられませんでした",
@@ -1602,7 +1603,8 @@
         "friends": "フレンド",
         "recent": "最近の出来事",
         "model": "モデル",
-        "context": "コンテキスト"
+        "context": "コンテキスト",
+        "autoresolve": "自動処理"
       }
     },
     "friends": {
@@ -1874,7 +1876,14 @@
         "followsWorld": "ワールドの設定に従います。",
         "customize": "カスタマイズ",
         "summaryWorld": "ワールドに従う",
-        "summaryOwn": "{count, plural, other {個別設定 #件}}"
+        "summaryOwn": "{count, plural, other {個別設定 #件}}",
+      "autoresolve": {
+        "label": "自動処理を許可",
+        "hint": "有効にすると、このキャラクターは条件を満たすNPC同士の会話に通常のキャラクターターンを使わず参加できます。",
+        "enabled": "許可",
+        "disabled": "無効",
+        "loading": "自動処理の設定を読み込み中…"
+      }
       }
     },
     "stageDialog": {
@@ -2925,6 +2934,10 @@
       "reset": "リセット",
       "savedToast": "シミュレーション設定を保存しました",
       "sections": {
+        "autoresolve": {
+          "title": "NPC間の会話の自動処理",
+          "description": "条件を満たすNPC同士の会話を、各キャラクターの通常ターンを使わずに処理します。"
+        },
         "minor": {
           "title": "脇役",
           "description": "しばらくプレイヤーからメッセージが届いていないキャラクターです。"
@@ -2934,6 +2947,10 @@
         }
       },
       "fields": {
+        "autoresolveEnabled": {
+          "label": "自動処理を有効にする",
+          "hint": "キャラクターごとに無効化できます。プレイヤーが関わる会話やDiscord連携の会話は自動処理されません。"
+        },
         "slow": {
           "label": "脇役のペースを落とす",
           "hint": "考える回数を減らしてトークンを節約します。プレイヤーがメッセージを送ると元のペースに戻ります。"
