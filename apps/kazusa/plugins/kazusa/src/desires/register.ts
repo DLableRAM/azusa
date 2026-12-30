@@ -54,7 +54,7 @@ function createSchemas(config: DesiresConfig) {
   const state = z.enum(states);
   const transition = z.enum(transitions(config));
   return {
-    effects: z.partialRecord(desire, transition),
+    effects: z.partialRecord(desire, state),
     get: z.object({ agentId: z.string().min(1) }),
     configure: z.object({
       agentId: z.string().min(1),
@@ -100,7 +100,7 @@ export function registerDesires(
 
   const taskExtension: TaskExtension = {
     startTaskParameters: { afterwards: afterwardsParameter(config) },
-    delayTaskParameters: { afterwards: delayAfterwardsParameter() },
+    delayTaskParameters: { afterwards: delayAfterwardsParameter(config) },
     required: ["afterwards"],
     // A delay restates how the rest of the activity will feel, so both tools
     // replace the effects from now until the lease's end.
@@ -111,15 +111,9 @@ export function registerDesires(
           `invalid afterwards: ${z.prettifyError(effects.error)}`,
         );
       }
-      // Only the afterwards state counts; the stated current state is the
-      // model's own reasoning aid and may be stale.
-      const targets = Object.fromEntries(
-        Object.entries(effects.data).flatMap(([name, value]) =>
-          value === undefined || isUnchanged(value)
-            ? []
-            : [[name, targetOf(value)]],
-        ),
-      );
+      // The model supplies only the target state. The current state is
+      // calculated from the character's anchored desire levels below.
+      const targets = effects.data;
       const anchored = anchorAt(config, await store.lookup(agentId), at);
       return {
         // Against the lease as written, which may end earlier than asked.
