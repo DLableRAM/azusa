@@ -23,6 +23,8 @@ export const PERCEPTION_CONFIG = z.object({
   maxConcurrentBrains: z.number().int().min(1).max(200).default(16),
   /** Whoever is answering a player goes ahead in that line. */
   answerPlayersFirst: z.boolean().default(true),
+  /** Unlinked Discord guests may receive the same scheduling priority as players. */
+  prioritizeDiscordGuests: z.boolean().default(false),
   coalesceWindowMs: z.number().int().min(0).max(60_000).default(10_000),
   /**
    * Sim time a line heard mid-turn waits for what follows it, then is judged
