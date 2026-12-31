@@ -47,6 +47,7 @@ import {
 import { registerDecisionModelsHttp } from "./decisions/http.ts";
 import { modelsConfig } from "./models/config.ts";
 import { DIALOGUE } from "./context-engine/config.ts";
+import { modelsReady, onceModelsReady } from "./models/ready.ts";
 import { modelSelection } from "./models/selection.ts";
 import { registerPerception } from "./perception/register.ts";
 import { beginGatewayLifetime, followGatewayLifetime } from "./shutdown.ts";
@@ -257,6 +258,7 @@ export default definePluginEntry({
       },
       visitor: (agentId, name) =>
         messagingRef.current?.visitorNamed(agentId, name),
+      onceModelsReady,
     });
     // With a key already saved, the world is embedded before the first turns.
     api.on("gateway_start", () => {
@@ -444,6 +446,7 @@ export default definePluginEntry({
       prepare: moments.prepare,
       turnOver: moments.over,
       evaluateDecision: decide,
+      models: { ready: modelsReady, onceReady: onceModelsReady },
       assembleDecisionContext,
       broadcaster,
       confirm: async (agentId, item) => {
@@ -570,6 +573,7 @@ export default definePluginEntry({
       players,
       absence,
       embedder: memory.embedder,
+      modelsReady,
       pictures: sentPictures,
       onSent: () => milestones.reach("firstOwnerMessage"),
     });
@@ -578,6 +582,7 @@ export default definePluginEntry({
     registerStories(api, {
       clock,
       worldModel: models.worldModel,
+      modelsReady,
       memory,
       stats,
     });
