@@ -1619,7 +1619,8 @@
       "empty": "Aún no tiene amigos.",
       "showAll": "Mostrar los {count}",
       "showFewer": "Mostrar menos",
-      "summaryWithRequests": "{count} · {requests, plural, one {# solicitud} other {# solicitudes}}"
+      "summaryWithRequests": "{count} · {requests, plural, one {# solicitud} other {# solicitudes}}",
+      "edit": "Editar amigos"
     },
     "stage": {
       "loading": "Buscando…",
@@ -1790,7 +1791,18 @@
       "notSimulated": "No simulado",
       "noTakeYet": "{name} tiene una página sobre esta persona, pero aún sin notas.",
       "noMoreWritten": "{by} no ha escrito nada más sobre {about}.",
-      "notSimulatedNoView": "A {name} no se le simula, así que no tiene opinión propia."
+      "notSimulatedNoView": "A {name} no se le simula, así que no tiene opinión propia.",
+      "friends": "Amigos",
+      "notFriends": "No son amigos",
+      "friendsError": "No se pudo guardar el cambio",
+      "friendsHow": "Solo los amigos pueden escribirse. Elige a alguien para decidir si empiezan como amigos.",
+      "becameFriends": "Ahora son amigos",
+      "stoppedBeingFriends": "Ya no son amigos",
+      "friendsByDefault": "Amigos desde el principio",
+      "defaultHint": "Se aplica a esta partida y a las nuevas.",
+      "defaultAfterFriends": "Se hicieron amigos en esta partida, así que solo se aplica a las nuevas.",
+      "defaultAfterEnd": "Dejaron de ser amigos en esta partida, así que solo se aplica a las nuevas.",
+      "defaultAfterRequest": "Ya hubo una solicitud en esta partida, así que solo se aplica a las nuevas."
     },
     "playAs": {
       "title": "Jugar como personaje",

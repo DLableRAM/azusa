@@ -271,9 +271,18 @@ world (`user:`, `guest:`) are exempt. Whoever a person plays is held to it like
 anyone.
 
 - **Who starts as friends:** a pair with no record is friends when each has a
-  page on the other with `learned: always known` (`Memory.alwaysKnew`). Nothing
-  is seeded, so it holds for characters added later too. Someone met in play has
-  to be added.
+  page on the other with `learned: always known`, unless `friends` on either
+  page says otherwise: `false` on one is enough, else `true` on one is
+  (`Memory.startingFriends`). Nothing is seeded, so it holds for characters
+  added later too. Someone met in play has to be added.
+- **Changing it:** **Friends by default** on a pair in a character's
+  Relationships tab (`POST /kazusa/friends/start`, `manage`) writes `friends` on
+  the pages they have on each other, and on those kept as they started
+  (`.start/`), so it is published too. Pages say how they start and the record
+  what came of it in play, so a pair with a record stays as it is, and the card
+  and the switch say so. Play never writes `friends`: a world update then brings
+  the creator's to pages this world didn't set it on. A page edited by hand
+  counts within a minute.
 - **`manage_friend`** `add` sends a request, or says yes to theirs; `delete`
   ends a friendship, turns a request down or takes yours back. A request and a
   yes can carry a `message`. A request stays open until it is answered or taken

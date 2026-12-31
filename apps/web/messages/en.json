@@ -1619,7 +1619,8 @@
       "empty": "No friends yet.",
       "showAll": "Show all {count}",
       "showFewer": "Show fewer",
-      "summaryWithRequests": "{count} · {requests, plural, one {# request} other {# requests}}"
+      "summaryWithRequests": "{count} · {requests, plural, one {# request} other {# requests}}",
+      "edit": "Edit friends"
     },
     "stage": {
       "loading": "Finding them…",
@@ -1790,7 +1791,18 @@
       "notSimulated": "Not simulated",
       "noTakeYet": "{name} keeps a page on them, with no line about them yet.",
       "noMoreWritten": "{by} has no more written on {about}.",
-      "notSimulatedNoView": "{name} isn't simulated, so has no view of their own."
+      "notSimulatedNoView": "{name} isn't simulated, so has no view of their own.",
+      "friends": "Friends",
+      "notFriends": "Not friends",
+      "friendsError": "Couldn't change the default",
+      "friendsHow": "Only friends can text each other. Pick someone to set the default.",
+      "becameFriends": "Now friends",
+      "stoppedBeingFriends": "No longer friends",
+      "friendsByDefault": "Friends by default",
+      "defaultHint": "Affects this game and new ones.",
+      "defaultAfterFriends": "They became friends in this game, so this only affects new games.",
+      "defaultAfterEnd": "They stopped being friends in this game, so this only affects new games.",
+      "defaultAfterRequest": "There's been a friend request in this game, so this only affects new games."
     },
     "playAs": {
       "title": "Play as character",
