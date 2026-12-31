@@ -187,34 +187,7 @@
           },
           "sleep": {
             "type": "object",
-            "additionalProperties": false,
-            "properties": {
-              "enabled": {
-                "type": "boolean",
-                "default": true
-              },
-              "categories": {
-                "type": "array",
-                "items": {
-                  "type": "string"
-                }
-              },
-              "minMinutes": {
-                "type": "integer",
-                "minimum": 0,
-                "default": 180
-              },
-              "everyMinutes": {
-                "type": "integer",
-                "minimum": 0,
-                "default": 720
-              },
-              "notesPerPage": {
-                "type": "integer",
-                "minimum": 1,
-                "default": 30
-              }
-            }
+            "description": "Going over the day at bedtime. deprecated: characters look back by day now; read and ignored"
           },
           "anchors": {
             "type": "object",
@@ -652,8 +625,8 @@
               { "const": "everyone" },
               { "type": "array", "items": { "type": "string", "minLength": 1 } }
             ],
-            "default": [],
-            "description": "Ids of the characters whose stories are kept, or everyone. Nobody's until this is set."
+            "default": "everyone",
+            "description": "Ids of the characters whose stories are kept, or everyone."
           },
           "model": {
             "type": "string",
@@ -756,7 +729,6 @@
       "manage_friend",
       "recall",
       "remember",
-      "reflect",
       "wiki_lint",
       "world_audit",
       "memory_preview",
@@ -767,8 +739,6 @@
       "change_state",
       "continue_work",
       "knowledge_explain",
-      "memory_consolidate",
-      "memory_restore",
       "refresh_skills",
       "world_update",
       "character_voice",

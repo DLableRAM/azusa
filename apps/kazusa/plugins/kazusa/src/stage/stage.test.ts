@@ -236,8 +236,8 @@ describe("playControl", () => {
       drain: async (id) => {
         calls.push(`drain ${id}`);
       },
-      handBack: async (id, since) => {
-        calls.push(`hand back ${id} ${since}`);
+      handBack: async (id) => {
+        calls.push(`hand back ${id}`);
       },
       changed: () => {
         calls.push("changed");
@@ -274,7 +274,7 @@ describe("playControl", () => {
     expect(h.calls).toEqual([
       `desires airi ${T0}->${T0 + HOUR}`,
       "reschedule airi true",
-      `hand back airi ${T0}`,
+      `hand back airi`,
       "stop natsu",
       `end natsu ${T0 + HOUR}`,
       "reschedule natsu false",
@@ -295,7 +295,7 @@ describe("playControl", () => {
     h.advance(HOUR);
     await h.play(SENSEI, undefined);
     expect(h.calls[0]).toBe(`finish eating airi ${T0 + HOUR}`);
-    expect(h.calls).toContain(`hand back airi ${T0}`);
+    expect(h.calls).toContain("hand back airi");
     // The next play starts with nothing.
     await h.play(SENSEI, "airi");
     expect((await h.stage.lookup("airi"))?.activity).toBeUndefined();

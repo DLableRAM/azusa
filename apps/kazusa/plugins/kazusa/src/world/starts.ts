@@ -15,12 +15,12 @@ import { keptNights, turnsOfNights, type KeptNight } from "./saves.ts";
 /**
  * How each character started, kept in `.start/` for publishing (the kazusa
  * skill's `references/worlds.md`, "Publishing"): copied before their first
- * night, or put together from the nights an older Kazusa kept.
+ * story, or put together from the nights an older Kazusa kept.
  *
  * Imports only Node's own modules at run time, so `scripts/dev.mjs` uses it.
  */
 
-/** How many nights are kept of each character, latest first. */
+/** How many nights an older Kazusa kept of each character, latest first. */
 export const NIGHTS_KEPT = 7;
 
 /** A page a night can have changed, by its path in their folder. */

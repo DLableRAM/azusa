@@ -467,6 +467,25 @@ describe("remember", () => {
     );
   });
 
+  it("keeps how they started before their first note, for publishing", async () => {
+    rmSync(path.join(root, "agents/mara-vell/wiki/days"), {
+      recursive: true,
+      force: true,
+    });
+    await call("remember", "mara-vell", {
+      about: "Tobin",
+      note: "He looks thin.",
+    });
+    await call("remember", "mara-vell", { about: "me", note: "Buy flour." });
+    const start = path.join(root, "agents/mara-vell/.start");
+    expect(
+      readFileSync(path.join(start, "wiki/characters/tobin-vell.md"), "utf8"),
+    ).not.toContain("He looks thin.");
+    expect(readFileSync(path.join(start, "MEMORY.md"), "utf8")).not.toContain(
+      "Buy flour.",
+    );
+  });
+
   it("starts a page for someone in the world, in the right place", async () => {
     await call("remember", "tobin-vell", {
       about: "Bram Stokes",
@@ -585,7 +604,7 @@ describe("tool schemas", () => {
         "utf8",
       ),
     );
-    for (const name of ["recall", "reflect", "remember"]) {
+    for (const name of ["recall", "remember"]) {
       const factory = factories.get(name) as
         Tool | ((context: { agentId: string }) => Tool);
       const tool = (

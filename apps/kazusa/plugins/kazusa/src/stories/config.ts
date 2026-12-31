@@ -2,10 +2,10 @@ import { z } from "zod";
 
 /** `plugins.entries.kazusa.config.stories`. */
 export const STORIES_CONFIG = z.strictObject({
-  /** Whose stories are kept: agent ids, or `everyone`. Nobody's by default. */
+  /** Whose stories are kept: agent ids, or `everyone`, the default. */
   characters: z
     .union([z.literal("everyone"), z.array(z.string().min(1))])
-    .default([]),
+    .default("everyone"),
   /** `provider/model` that looks back; unset, the world's chat model. */
   model: z.string().min(1).optional(),
   /** They look back once this many characters of new lines wait. */

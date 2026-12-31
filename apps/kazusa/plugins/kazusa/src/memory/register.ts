@@ -17,7 +17,6 @@ import {
   type WikiPageForm,
   type WikiReachResponse,
   type WikiSavePayload,
-  type MemoryRunsResponse,
   type WikiLintResponse,
   type WikiListItem,
   type WikiListResponse,
@@ -41,16 +40,6 @@ import type { Clock } from "../clock/clock.ts";
 import { pluginSkillLoader } from "../context-engine/skill-loader.ts";
 import { resolveStateDir } from "../state-dir.ts";
 import { createSkillText, describeTool } from "../skill-text.ts";
-import { appendLedgerEntry } from "../ledger.ts";
-import { withJournalSeq, type KazusaRealtimeBroadcaster } from "../realtime.ts";
-import {
-  createSleep,
-  REFLECT,
-  type Night,
-  type SleepDeps,
-  type SleepState,
-  type Subject,
-} from "./sleep.ts";
 import { createOwnLife, type OwnLife } from "./own-life.ts";
 import {
   embedPending,
@@ -130,7 +119,6 @@ import {
   type FamiliarityRecord,
   type FamiliarityService,
 } from "./familiarity.ts";
-import { spokenByCharacters } from "../world/language.ts";
 import { START, withStart } from "../wiki-layout.ts";
 import { wentOverADay } from "../world/saves.ts";
 import { writeStart } from "../world/starts.ts";
@@ -302,6 +290,19 @@ export interface EpisodeWithin {
 /** An embedder and the key its vectors are kept under (`vectors`). */
 export type ChunkEmbedder = Embedder & { readonly vectors: string };
 
+/** Who or what `about` names, in a character's own wiki. */
+interface Subject {
+  readonly id: string;
+  readonly kind: PageKind;
+  readonly name: string;
+  /** Their page on it, if they have one. */
+  readonly page?: Page;
+  /** Nobody has a page on it, theirs or the world's: writing makes one. */
+  readonly unknown: boolean;
+  /** Someone whose id is not their page's: a visitor's `guest:<id>`. */
+  readonly personId?: string;
+}
+
 export interface MemoryService {
   /**
    * Deletes a page of the world's wiki, and the links to it in every wiki.
@@ -387,11 +388,9 @@ export interface MemoryService {
   readonly lint: (agentId?: string) => readonly LintFinding[];
   readonly audit: () => WorldAudit;
   readonly explain: (agentId: string, pageId?: string) => unknown;
-  readonly sleep: ReturnType<typeof createSleep>;
 }
 
 const INDEX_CELL = Symbol.for("kazusa.memory");
-const NIGHTS_CELL = Symbol.for("kazusa.memory.nights");
 type Cells = Map<string, MemoryIndex>;
 
 /** One index per world per process: every registration shares it. */
@@ -463,21 +462,24 @@ const SLUG = (name: string): string =>
     .normalize("NFKD")
     .replace(/[^\p{L}\p{N}]+/gu, "_")
     .replace(/^_+|_+$/g, "");
+/**
+ * Names each character was shown their closest pages for (`knownOrNew`), so
+ * `new` only makes a page after they have seen them. In memory: after a restart
+ * they are shown once more.
+ */
+const ASKED = Symbol.for("kazusa.memory.asked");
+function asked(agentId: string): Set<string> {
+  const scope = globalThis as { [ASKED]?: Map<string, Set<string>> };
+  const all = (scope[ASKED] ??= new Map<string, Set<string>>());
+  const mine = all.get(agentId) ?? new Set<string>();
+  all.set(agentId, mine);
+  return mine;
+}
 
 export function registerMemory(
   api: OpenClawPluginApi,
   deps: {
     readonly clock: Pick<Clock, "time">;
-    readonly broadcaster?: KazusaRealtimeBroadcaster;
-    /** The world's states a night's sleep reviews (`stats.review`). */
-    readonly states?: SleepDeps["states"];
-    /** More calls for the run that goes over a day (`roomForSleep`). */
-    readonly room?: SleepDeps["room"];
-    /**
-     * Perception registers later; it hands a character a turn of their own, for
-     * a night asked for by hand.
-     */
-    readonly turn?: { current?: NonNullable<SleepDeps["deliver"]> };
     /** Location registers later; it edits place pages so the map holds. */
     readonly places?: { current?: PlaceEdits };
     /**
@@ -701,8 +703,6 @@ export function registerMemory(
     startKept.add(agentId);
   };
   /** A write to their memories that playing makes, not they themselves. */
-  // A look back is no part of a night: only what the night changed too goes
-  // back with it when it is undone.
   const writeOwn: (
     agentId: string,
     ...write: Parameters<typeof applyOperation>
@@ -773,68 +773,31 @@ export function registerMemory(
       })
       .join("\n");
   };
-  const holder = globalThis as unknown as Record<
-    symbol,
-    Map<string, Night> | undefined
-  >;
-  const nights = holder[NIGHTS_CELL] ?? new Map<string, Night>();
-  holder[NIGHTS_CELL] = nights;
-  const sleep = createSleep(
-    {
-      index,
-      enabled: config.sleep.enabled,
-      categories: config.sleep.categories,
-      minMinutes: config.sleep.minMinutes,
-      everyMinutes: config.sleep.everyMinutes,
-      notesPerPage: config.sleep.notesPerPage,
-      now: () => deps.clock.time(),
-      workspaceOf,
-      store: api.runtime.state.openKeyedStore<SleepState>({
-        namespace: "memory",
-        retention: "retained",
-      }),
-      wentOver: (agentId) => wentOverADay(process.cwd(), agentId),
-      touched: familiarity.since,
-      subject: subjectOf,
-      similar: similarTo,
-      text: (ref, values, agentId) =>
-        text(ref, values, { agentId, workspaceDir: workspaceOf(agentId) }),
-      language: () => spokenByCharacters(),
-      ...(deps.states ? { states: deps.states } : {}),
-      ...(deps.room ? { room: deps.room } : {}),
-      deliver: async (agentId, message) => {
-        if (!deps.turn?.current)
-          throw new Error("Nothing can hand them a turn yet.");
-        await deps.turn.current(agentId, message);
-      },
-      record: async (agentId, event, text) => {
-        const simTime = deps.clock.time();
-        const payload = {
-          ...event,
-          pages: [...event.pages],
-          newPages: [...event.newPages],
-        };
-        await appendLedgerEntry(api, {
-          agentId,
-          stream: "tasks",
-          text,
-          timestamp: simTime,
-          metadata: { kind: "memory.consolidated", payload },
-        });
-        deps.broadcaster?.broadcast({
-          type: "journal",
-          event: withJournalSeq({
-            simTime,
-            actors: [agentId],
-            kind: "memory.consolidated",
-            payload,
-          }),
-        });
-      },
-      warn,
-    },
-    nights,
-  );
+  /**
+   * Before a page is made for a name nothing answers to: the pages they have
+   * that come closest, said once, so a friend called by first name is not
+   * written down as a stranger. Nothing when the name is known, nothing comes
+   * close, or they say it is `new` having seen them: models send `new` with a
+   * first try, so by itself it proves nothing.
+   */
+  const knownOrNew = async (
+    agentId: string,
+    subject: Subject,
+    about: string,
+    isNew: boolean | undefined,
+  ): Promise<string | undefined> => {
+    if (!subject.unknown) return undefined;
+    const seen = asked(agentId);
+    if (isNew && seen.has(subject.id)) return undefined;
+    const pages = await similarTo(agentId, about).catch(() => undefined);
+    if (!pages) return undefined;
+    seen.add(subject.id);
+    return text(
+      "kazusa-results#page-unknown",
+      { name: about, pages },
+      { agentId, workspaceDir: workspaceOf(agentId) },
+    );
+  };
 
   /**
    * Everyone with a workspace: the registered cast, and one still on disk.
@@ -934,7 +897,6 @@ export function registerMemory(
       readSource(worldDir, id).exists ? removePage({ id }) : [],
     hasPageOn: (agentId, other) =>
       readSource(path.join(workspaceOf(agentId), "wiki"), other).exists,
-    sleep,
     warm: (request) => {
       const planned = {
         ...request,
@@ -1301,7 +1263,7 @@ export function registerMemory(
         agentId,
       );
       if (["me", "myself"].includes(args.about.trim().toLowerCase())) {
-        sleep.write(agentId, path.join(workspace, "MEMORY.md"), (raw) =>
+        writeOwn(agentId, path.join(workspace, "MEMORY.md"), (raw) =>
           withPlan(raw ?? "", args.on ?? simDate(), args.note),
         );
         return plain("Noted in your plans.");
@@ -1321,12 +1283,7 @@ export function registerMemory(
       const source = teller ? args.source.replace(person, teller) : args.source;
       const subject = subjectOf(agentId, args.about);
       const { id, kind, name, personId } = subject;
-      const first = await sleep.knownOrNew(
-        agentId,
-        subject,
-        args.about,
-        args.new,
-      );
+      const first = await knownOrNew(agentId, subject, args.about, args.new);
       if (first) return plain(first);
       // Where their page on it is, or would go.
       const file = path.join(
@@ -1335,56 +1292,15 @@ export function registerMemory(
         readSource(path.join(workspace, "wiki"), id, kind).path,
       );
       const certainty: Certainty = args.certainty;
-      sleep.write(
-        agentId,
-        file,
-        (raw) =>
-          withNote(raw ?? newPage(name, source, personId), {
-            date: sleep.day(agentId) ?? simDate(),
-            source,
-            certainty,
-            text: args.note,
-          }),
-        { page: id, note: true },
+      writeOwn(agentId, file, (raw) =>
+        withNote(raw ?? newPage(name, source, personId), {
+          date: simDate(),
+          source,
+          certainty,
+          text: args.note,
+        }),
       );
       return plain(`Noted, about ${name}.`);
-    },
-  }));
-
-  api.registerTool((context) => ({
-    ...worded(
-      "reflect",
-      {
-        type: "object",
-        properties: {
-          about: { type: "string" },
-          view: { type: "string" },
-          add: { type: "string" },
-          replace: { type: "string" },
-          with: { type: "string" },
-          summary: { type: "string" },
-          relation: { type: "string" },
-          openThreads: { type: "array", items: { type: "string" } },
-          theyThinkOfMe: { type: "string" },
-          goals: { type: "array", items: { type: "string" } },
-          dream: { type: "string" },
-          states: {
-            type: "object",
-            additionalProperties: { type: ["string", "number"] },
-          },
-          new: { type: "boolean" },
-        },
-        required: ["about"],
-        additionalProperties: false,
-      },
-      context.agentId,
-    ),
-    catalogMode: "direct-only",
-    label: "Reflect",
-    async execute(_id: string, input: unknown) {
-      return plain(
-        await sleep.reflect(toolAgent(context), REFLECT.parse(input)),
-      );
     },
   }));
 
@@ -1462,42 +1378,6 @@ export function registerMemory(
         .object({ agent: z.string(), page: z.string().optional() })
         .parse(input);
       return textResult(service.explain(agent, page));
-    },
-  });
-
-  api.registerTool({
-    name: "memory_consolidate",
-    label: "Consolidate Memory",
-    description:
-      "Have one character go over everything since they last slept on things, now, in a turn of their own, without waiting for them to sleep.",
-    parameters: {
-      type: "object",
-      properties: { agent: { type: "string" } },
-      required: ["agent"],
-      additionalProperties: false,
-    },
-    async execute(_id: string, input: unknown) {
-      const { agent } = z.object({ agent: z.string() }).parse(input);
-      await sleep.consolidate(agent);
-      return textResult({ asked: agent });
-    },
-  });
-  api.registerTool({
-    name: "memory_restore",
-    label: "Restore Memory",
-    description:
-      "Undo one night's sleep: every file it touched goes back as it was. The run id is in the memory.consolidated journal event. States it changed stay.",
-    parameters: {
-      type: "object",
-      properties: { agent: { type: "string" }, run: { type: "string" } },
-      required: ["agent", "run"],
-      additionalProperties: false,
-    },
-    async execute(_id: string, input: unknown) {
-      const { agent, run } = z
-        .object({ agent: z.string(), run: z.string() })
-        .parse(input);
-      return textResult({ restored: await sleep.restore(agent, run) });
     },
   });
 
@@ -1939,33 +1819,6 @@ export function registerMemory(
     } catch (error) {
       conflict(res, error);
     }
-  });
-  // Go over the day now, on request: what a long sleep starts, in its own turn.
-  route("memory/consolidate", "POST", async (req, res) => {
-    const { agent } = z
-      .object({ agent: z.string().min(1) })
-      .parse(await readJsonBody(req));
-    await sleep.consolidate(agent);
-    sendJson(res, 200, { asked: agent });
-  });
-  route("memory/runs", "GET", async (req, res, viewer) => {
-    const agent = params(req).get("agent");
-    refuseSystemAgent(currentConfig(api), viewer, agent);
-    if (!agent) {
-      sendJson(res, 400, { error: "Missing required agent query parameter." });
-      return;
-    }
-    sendJson(res, 200, {
-      runs: (await sleep.runs(agent)).map((run) => ({
-        id: run.id,
-        at: run.at,
-        files: Object.entries(run.preimages).map(([file, before]) => ({
-          path: file,
-          before,
-          after: run.postimages[file] ?? null,
-        })),
-      })),
-    } satisfies MemoryRunsResponse);
   });
   // Characters are part of the wiki: one list, so the count is the whole.
   route("wiki/lint", "GET", async (_req, res) => {
