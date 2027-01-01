@@ -1353,7 +1353,8 @@
       "clock_changed": "時計",
       "attention_decided": "無視・保留",
       "location_noticed": "見かけた",
-      "memory_consolidated": "睡眠と夢"
+      "memory_consolidated": "睡眠と夢",
+      "interaction_resolved": "交流の解決"
     },
     "presets": {
       "highlights": "ハイライト",

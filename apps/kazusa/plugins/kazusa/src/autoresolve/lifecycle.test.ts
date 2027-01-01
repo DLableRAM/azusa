@@ -32,16 +32,31 @@ function setup(overrides: {
 }
 
 describe("autoresolve lifecycle", () => {
-  it("allows an eligible simulated huddle", async () => {
-    const { lifecycle, chatId } = setup();
-    await expect(lifecycle.eligible(chatId)).resolves.toBe(true);
-  });
+  it.each(["huddle:test", "direct:pairhash", "group:test"])(
+    "allows an eligible first-party chat (%s)",
+    async (chatId) => {
+      const { lifecycle } = setup({ chatId });
+      await expect(lifecycle.eligible(chatId)).resolves.toBe(true);
+    },
+  );
 
-  it("requires the world setting and a real huddle", async () => {
+  it("requires the world setting and a canonical first-party chat", async () => {
     const disabled = setup({ enabled: false });
     await expect(disabled.lifecycle.eligible(disabled.chatId)).resolves.toBe(false);
-    const notHuddle = setup({ chatId: "group:test" });
-    await expect(notHuddle.lifecycle.eligible(notHuddle.chatId)).resolves.toBe(false);
+    for (const chatId of ["guest:discord-123", "discord:channel", "not-a-chat", "group:"]) {
+      const other = setup({ chatId });
+      await expect(other.lifecycle.eligible(chatId)).resolves.toBe(false);
+    }
+  });
+
+  it("can validate the captured NPC cast after its huddle has closed", async () => {
+    const closed = setup({ participants: [] });
+    await expect(closed.lifecycle.eligibleParticipants(closed.chatId, ["aru", "mio"])).resolves.toBe(true);
+    await expect(closed.lifecycle.eligibleParticipants(closed.chatId, ["aru", "human:player"])).resolves.toBe(false);
+    const joined = setup({ participants: ["aru", "mio", "human:player"] });
+    await expect(joined.lifecycle.eligibleParticipants(joined.chatId, ["aru", "mio"])).resolves.toBe(false);
+    const eligibleArrival = setup({ participants: ["aru", "mio", "yuki"], cast: ["aru", "mio", "yuki"] });
+    await expect(eligibleArrival.lifecycle.eligibleParticipants(eligibleArrival.chatId, ["aru", "mio"])).resolves.toBe(true);
   });
 
   it("requires at least two current cast participants", async () => {

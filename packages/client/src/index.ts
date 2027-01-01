@@ -51,7 +51,8 @@ export const ChatMessageSchema = z.object({
    * picture is one a person sent (`POST /kazusa/sent-picture/send`). A voice
    * message is one a character said into their phone: `text` is what they say.
    */
-  type: z.enum(["speech", "action", "sticker", "picture", "voice"]).optional(),
+  type: z.enum(["speech", "action", "sticker", "picture", "voice", "summary"]).optional(),
+  summary: z.object({ recordId: z.string(), continuedFrom: z.string().optional() }).optional(),
   /** Stickers only: its name in the sender's set and where to load it. */
   sticker: z.object({ name: z.string(), url: z.string() }).optional(),
   /** Pictures only: where to load it. */
@@ -2772,6 +2773,20 @@ export const MemoryConsolidatedEventSchema = z.object({
   }),
 });
 
+export const InteractionResolvedEventSchema = z.object({
+  ...JournalBase,
+  kind: z.literal("interaction.resolved"),
+  payload: z.object({
+    recordId: z.string(),
+    summary: z.string(),
+    intentions: z.array(z.object({
+      characterId: z.string(),
+      description: z.string(),
+    })),
+    startedAt: z.number(),
+  }),
+});
+
 export const JournalEventSchema = z.discriminatedUnion("kind", [
   TaskStartedEventSchema,
   TaskDelayedEventSchema,
@@ -2784,6 +2799,7 @@ export const JournalEventSchema = z.discriminatedUnion("kind", [
   AttentionDecidedEventSchema,
   LocationNoticedEventSchema,
   MemoryConsolidatedEventSchema,
+  InteractionResolvedEventSchema,
 ]);
 export type JournalEvent = z.infer<typeof JournalEventSchema>;
 export type JournalKind = JournalEvent["kind"];

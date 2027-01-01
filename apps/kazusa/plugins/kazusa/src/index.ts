@@ -34,6 +34,8 @@ import { registerContextHttp } from "./context-engine/http.ts";
 import { registerSimulation, simulationNow } from "./simulation/settings.ts";
 import { sharedInteractionRecords, type InteractionRecord } from "./interactions/records.ts";
 import { createAutoresolveLifecycle, type AutoresolveLifecycle } from "./autoresolve/lifecycle.ts";
+import { createInteractionResolver } from "./autoresolve/resolver.ts";
+import { createAutoresolveCoordinator, type AutoresolveCoordinator } from "./autoresolve/coordinator.ts";
 import { directDecisions } from "./decisions/direct.ts";
 import {
   configuredRoot,
@@ -213,7 +215,9 @@ export default definePluginEntry({
       ),
     );
     let autoresolveLifecycle: AutoresolveLifecycle | undefined;
+    let autoresolveCoordinator: AutoresolveCoordinator | undefined;
     const invalidateAllInteractions = () => {
+      void autoresolveCoordinator?.invalidateAll();
       void (autoresolveLifecycle?.invalidateAll() ?? interactionRecords.invalidateAll()).catch(
         (error: unknown) =>
           api.logger.warn("Autoresolve invalidation failed: " + String(error)),
@@ -546,6 +550,7 @@ export default definePluginEntry({
       decisions: (window) => perception.decisions(window),
       messages: async (window) =>
         (await messagingRef.current?.messageLog(window)) ?? [],
+      interactions: interactionRecords,
     });
 
     const getStatuses = async (): Promise<Record<string, CharacterStatus>> => {
@@ -575,6 +580,7 @@ export default definePluginEntry({
     });
     const messaging = registerMessaging(api, {
       clock,
+      defer: (delivery, copy) => autoresolveCoordinator?.defer(delivery, copy) ?? Promise.resolve(false),
       perception,
       startingFriends: memory.startingFriends,
       placeOf: location.placeOf,
@@ -617,17 +623,14 @@ export default definePluginEntry({
     api.lifecycle.onDispose?.(
       messaging.onEvent((event) => {
         if (event.type === "chats") {
-          if (event.chatId.startsWith("huddle:")) {
-            void (
-              autoresolveLifecycle?.invalidate(event.chatId) ??
-              interactionRecords.invalidate(event.chatId)
-            ).catch((error: unknown) =>
-              api.logger.warn("Autoresolve invalidation failed: " + String(error)),
-            );
-          }
+          // Membership changes invalidate any text chat or huddle candidate.
+          void autoresolveCoordinator?.membershipChanged(event.chatId, event.previous, event.members);
           return;
         }
         if (event.type !== "message") return;
+        void autoresolveCoordinator?.observe(event.delivery).catch((error: unknown) =>
+          api.logger.warn("Autoresolve encounter observation failed: " + String(error)),
+        );
         const { sender, audience, timestamp } = event.delivery;
         for (const [agentId, ids] of usesOfMessage(sender, audience))
           void memory.use(agentId, ids, timestamp).catch((error: unknown) => {
@@ -652,6 +655,35 @@ export default definePluginEntry({
       cast: () => new Set(castOf(getConfig())),
       enabled: () => simulationNow(api).autoresolveEnabled,
       externallyLinked: (chatId) => Boolean(bridges.bridge.linkOf(chatId)),
+    });
+    const interactionResolver = createInteractionResolver({
+      records: interactionRecords,
+      isCurrent: async (candidate) =>
+        autoresolveLifecycle!.eligibleParticipants(candidate.chatId, candidate.participants),
+      // Use the same resolved chat model as a participating character, rather
+      // than api.runtime.llm.complete's implicit OpenClaw primary model.
+      modelFor: (candidate) => models.model(candidate.participants[0]!),
+      complete: async (request) => {
+        const result = await api.runtime.llm.complete({
+          ...(request.model ? { model: request.model } : {}),
+          systemPrompt: request.systemPrompt, messages: [...request.messages],
+          purpose: request.purpose, maxTokens: request.maxTokens,
+          temperature: request.temperature, responseFormat: request.responseFormat as never,
+          signal: request.signal,
+        });
+        return { text: result.text, stopReason: result.stopReason };
+      },
+    });
+    autoresolveCoordinator = createAutoresolveCoordinator({
+      records: interactionRecords, messaging, lifecycle: autoresolveLifecycle,
+      resolver: interactionResolver, now: () => clock.time(),
+      nameOf: (id) => characterName(api, getConfig(), id).catch(() => id),
+      circumstancesOf: async (id) => {
+        const place = await location.placeOf(id);
+        return place ? `At ${place.title}.` : undefined;
+      },
+      log: (message) => api.logger.info(message),
+      warn: (message) => api.logger.warn(message),
     });
 
     // A world character lives by their World Wiki page, which the Wiki edits

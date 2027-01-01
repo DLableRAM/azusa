@@ -1352,7 +1352,8 @@
       "clock_changed": "时钟",
       "attention_decided": "忽略 / 暂缓",
       "location_noticed": "察觉",
-      "memory_consolidated": "睡眠与梦境"
+      "memory_consolidated": "睡眠与梦境",
+      "interaction_resolved": "互动总结"
     },
     "presets": {
       "highlights": "精选",

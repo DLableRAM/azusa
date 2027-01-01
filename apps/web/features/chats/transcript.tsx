@@ -414,6 +414,16 @@ export function Transcript({
                           />
                         );
                       }
+                      if (message.type === "summary")
+                        return (
+                          <div key={key} className="mx-auto w-full max-w-xl rounded-xl border border-border/70 bg-muted/45 px-4 py-3 text-sm" data-shot-id={message.id}>
+                            <div className="mb-2 flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                              <SparklesIcon className="size-3.5" /> Interaction summary
+                            </div>
+                            <p className="whitespace-pre-wrap leading-relaxed">{message.text}</p>
+                            {message.summary?.continuedFrom ? <p className="mt-2 text-xs text-muted-foreground">Continuation</p> : null}
+                          </div>
+                        );
                       if (message.type === "voice")
                         return (
                           <VoiceMessageLine

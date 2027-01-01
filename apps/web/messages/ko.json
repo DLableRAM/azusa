@@ -1352,7 +1352,8 @@
       "clock_changed": "시계",
       "attention_decided": "무시 / 보류",
       "location_noticed": "마주침",
-      "memory_consolidated": "수면과 꿈"
+      "memory_consolidated": "수면과 꿈",
+      "interaction_resolved": "상호작용 정리"
     },
     "presets": {
       "highlights": "주요",

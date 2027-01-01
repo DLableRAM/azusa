@@ -75,6 +75,7 @@ const DELIVERED_TYPE = z.enum([
   "sticker",
   "picture",
   "voice",
+  "summary",
 ]);
 export type MessageType = z.infer<typeof DELIVERED_TYPE>;
 
@@ -520,6 +521,10 @@ export const DELIVERY = MESSAGE.extend({
   picture: PICTURE_REF.optional(),
   voice: VOICE_REF.optional(),
   face: FACE_REF.optional(),
+  summary: z.strictObject({
+    recordId: z.string().min(1).max(128),
+    continuedFrom: z.string().min(1).max(128).optional(),
+  }).optional(),
 })
   .refine(...HAS_TARGET)
   .refine((params) => (params.type === "sticker") === Boolean(params.sticker), {
@@ -533,6 +538,9 @@ export const DELIVERY = MESSAGE.extend({
   })
   .refine((params) => (params.type === "voice") === Boolean(params.voice), {
     message: "A voice message carries how it sounds, and only it does.",
+  })
+  .refine((params) => (params.type === "summary") === Boolean(params.summary), {
+    message: "A summary message carries its interaction record reference, and only it does.",
   });
 export type SendMessageParams = z.infer<typeof DELIVERY>;
 

@@ -211,6 +211,7 @@ export function registerMessaging(
   api: OpenClawPluginApi,
   deps: {
     readonly clock: Pick<Clock, "init" | "time" | "now">;
+    readonly defer?: MessagingDeps["defer"];
     readonly perception: Pick<Perception, "receive"> &
       Partial<Pick<Perception, "holdBack">> &
       Partial<
@@ -459,6 +460,7 @@ export function registerMessaging(
         systemConsole.brainFor(agentId, stimulus.sessionKey),
         stimulus,
       ),
+    ...(deps.defer ? { defer: deps.defer } : {}),
     awaiting: (agentId, silence) => deps.perception.receive(agentId, silence),
     ...(deps.perception.judgeSpeech
       ? {

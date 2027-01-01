@@ -63,6 +63,8 @@ export interface InteractionCompletionRequest {
   readonly systemPrompt: string;
   readonly messages: readonly [{ readonly role: "user"; readonly content: string }];
   readonly purpose: "kazusa.autoresolve.interaction";
+  /** The same resolved chat model selected for a participating character. */
+  readonly model?: string;
   readonly maxTokens: number;
   readonly temperature: number;
   readonly responseFormat: Readonly<Record<string, unknown>>;
@@ -120,6 +122,10 @@ export function createInteractionResolver(deps: {
   readonly complete: (
     request: InteractionCompletionRequest,
   ) => Promise<InteractionCompletionResult>;
+  /** Recheck live membership and policy after generation, before committing. */
+  readonly isCurrent?: (candidate: InteractionCandidate) => Promise<boolean>;
+  /** Resolve through the existing character chat-model selection. */
+  readonly modelFor?: (candidate: InteractionCandidate) => Promise<string | undefined>;
 }): InteractionResolver {
   return {
     resolve: async (candidate, input, closedAt, signal) => {
@@ -150,7 +156,9 @@ export function createInteractionResolver(deps: {
           ))
         throw new Error("Previous interaction contains an invalid intention owner.");
 
+      const model = await deps.modelFor?.(candidate);
       const generated = await deps.complete({
+        ...(model ? { model } : {}),
         systemPrompt: SYSTEM_PROMPT,
         messages: [{ role: "user", content: promptFor(context) }],
         purpose: "kazusa.autoresolve.interaction",
@@ -198,6 +206,10 @@ export function createInteractionResolver(deps: {
       const outcome: InteractionOutcome = InteractionOutcomeSchema.parse(decoded);
       if (outcome.intentions.some(({ characterId }) => !members.has(characterId)))
         throw new Error("Interaction resolver assigned an intention to a non-participant.");
+      if (deps.isCurrent && !(await deps.isCurrent(candidate))) {
+        await deps.records.invalidate(candidate.chatId);
+        return undefined;
+      }
 
       return deps.records.commit(candidate, outcome, closedAt);
     },

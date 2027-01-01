@@ -55,6 +55,7 @@ describe("interaction resolver", () => {
     });
     const complete = vi.fn(async (request: InteractionCompletionRequest) => {
       expect(request.purpose).toBe("kazusa.autoresolve.interaction");
+      expect(request.model).toBe("ollama/qwen3:14b");
       expect(request.systemPrompt).toContain("not roleplay");
       expect(request.messages[0].content).toContain("sharedDialogue");
       return {
@@ -68,7 +69,11 @@ describe("interaction resolver", () => {
         stopReason: "stop",
       };
     });
-    const resolver = createInteractionResolver({ records, complete });
+    const resolver = createInteractionResolver({
+      records,
+      complete,
+      modelFor: async () => "ollama/qwen3:14b",
+    });
 
     const result = await resolver.resolve(candidate, context, 200);
 

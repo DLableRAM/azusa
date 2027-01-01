@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { KeyedAsyncQueue } from "openclaw/plugin-sdk/core";
 import { z } from "zod";
 import type { StateStore } from "../state.ts";
+import type { LogWindow } from "../messaging/message-database.ts";
 
 /** An intention established by a resolved social interaction, not an action. */
 export interface InteractionIntention {
@@ -21,6 +22,8 @@ export interface InteractionOutcome {
  */
 export interface InteractionRecord {
   readonly id: string;
+  /** Canonical conversation that produced this shared record. */
+  readonly chatId?: string;
   readonly participants: readonly string[];
   readonly startedAt: number;
   readonly closedAt: number;
@@ -82,6 +85,8 @@ export interface InteractionRecords {
     characterId: string,
     limit?: number,
   ): Promise<readonly InteractionRecord[]>;
+  /** Closed interactions in a timeline window, newest first. */
+  log(window: LogWindow): Promise<readonly InteractionRecord[]>;
 }
 
 function sameMembers(
@@ -182,6 +187,7 @@ export function createInteractionRecords(
 
         const record: InteractionRecord = {
           id: randomUUID(),
+          chatId: candidate.chatId,
           participants: [...candidate.participants],
           startedAt: candidate.startedAt,
           closedAt,
@@ -198,6 +204,17 @@ export function createInteractionRecords(
       }),
 
     lookup: (id) => store.lookup(id),
+
+    log: async (window) => (await store.entries())
+      .map(({ value }) => value)
+      .filter((record) =>
+        (window.before === undefined || record.closedAt < window.before) &&
+        (window.after === undefined || record.closedAt > window.after) &&
+        (!window.actors || record.participants.some((id) => window.actors!.includes(id))) &&
+        !(window.without && record.participants.some((id) => window.without!.includes(id))),
+      )
+      .sort((a, b) => b.closedAt - a.closedAt)
+      .slice(0, window.limit),
 
     forParticipant: async (characterId, limit = 20) => {
       PARTICIPANT_ID.parse(characterId);

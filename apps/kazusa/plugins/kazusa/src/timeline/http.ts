@@ -21,6 +21,7 @@ import {
   type RecordedDecision,
 } from "../perception/decision-database.ts";
 import type { LogWindow } from "../messaging/message-database.ts";
+import type { InteractionRecords } from "../interactions/records.ts";
 import { createRouteRegistrar, sendJson } from "../http/helpers.ts";
 import { operatorOf } from "../identity.ts";
 import {
@@ -55,6 +56,7 @@ export function registerTimelineHttp(
     readonly messages?: (
       window: LogWindow,
     ) => Promise<readonly MessageDelivery[]>;
+    readonly interactions?: Pick<InteractionRecords, "log">;
   },
 ): void {
   const getConfig = () => currentConfig(api);
@@ -201,6 +203,27 @@ export function registerTimelineHttp(
           rawEvents.push(messageJournal(delivery));
       } catch (error: unknown) {
         api.logger.warn(`Timeline message read failed: ${String(error)}`);
+      }
+    }
+
+    if (wants("interaction.resolved")) {
+      try {
+        for (const record of (await deps.interactions?.log(window)) ?? []) {
+          rawEvents.push({
+            simTime: record.closedAt,
+            kind: "interaction.resolved",
+            actors: [...record.participants],
+            ...(record.chatId ? { chatId: record.chatId } : {}),
+            payload: {
+              recordId: record.id,
+              summary: record.summary,
+              intentions: [...record.intentions],
+              startedAt: record.startedAt,
+            },
+          });
+        }
+      } catch (error: unknown) {
+        api.logger.warn(`Timeline interaction read failed: ${String(error)}`);
       }
     }
 
