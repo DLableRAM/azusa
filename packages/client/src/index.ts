@@ -306,6 +306,12 @@ export const FriendsResponseSchema = z.object({
   incoming: z.array(z.string()),
   /** They asked. */
   outgoing: z.array(z.string()),
+  /** Who they start as friends with, whatever came of it in play. */
+  starting: z.array(z.string()),
+  /** Who play has a say on, so how they start no longer changes them now. */
+  settled: z.array(z.string()),
+  /** Who was a friend until one of them ended it. */
+  ended: z.array(z.string()),
 });
 export type FriendsResponse = z.infer<typeof FriendsResponseSchema>;
 
@@ -332,6 +338,17 @@ export const ManageFriendResponseSchema = z.object({
   ]),
 });
 export type ManageFriendResponse = z.infer<typeof ManageFriendResponseSchema>;
+
+/** POST /kazusa/friends/start: whether two characters start as friends. */
+export const StartingFriendsPayloadSchema = z.object({
+  pair: z
+    .tuple([z.string().min(1), z.string().min(1)])
+    .refine(([a, b]) => a !== b),
+  friends: z.boolean(),
+});
+export type StartingFriendsPayload = z.infer<
+  typeof StartingFriendsPayloadSchema
+>;
 
 /** POST /kazusa/chats/settings: the owner's settings for a group. */
 export const ChatSettingsPayloadSchema = z.object({
@@ -608,6 +625,8 @@ export const WorldMetaSchema = z.object({
       url: z.string().optional(),
       /** Whether it changes code or skills the world brings. */
       changes: z.array(z.enum(["code", "skills"])).optional(),
+      /** The page that explains its code and skills, once an AI reviewed them. */
+      explained: z.string().optional(),
       /** The Kazusa it was published with, when it says. */
       madeWith: z.string().optional(),
     })
@@ -2777,6 +2796,27 @@ export const JOURNAL_KINDS = JournalEventSchema.options.map<JournalKind>(
 );
 
 /**
+ * What the timeline filters by: the journal's kinds, with messages told apart
+ * by how they were said, in person or in a text chat.
+ */
+export const TIMELINE_KINDS = [
+  ...JOURNAL_KINDS.filter((kind) => kind !== "message.sent"),
+  "message.spoken",
+  "message.texted",
+] as const;
+export type TimelineKind = (typeof TIMELINE_KINDS)[number];
+
+export function timelineKindOf(event: {
+  readonly kind: JournalKind;
+  readonly chatId?: string;
+}): TimelineKind {
+  if (event.kind !== "message.sent") return event.kind;
+  return event.chatId?.startsWith("huddle:")
+    ? "message.spoken"
+    : "message.texted";
+}
+
+/**
  * GET /kazusa/timeline. List params are comma-separated on the wire. `before`
  * pages newest-first; `after` returns ascending for gap catch-up.
  */
@@ -2785,9 +2825,7 @@ export const TimelineQuerySchema = z.object({
   after: z.number().int().optional(),
   limit: z.number().int().positive().max(500).optional(),
   actors: z.array(z.string()).optional(),
-  kinds: z
-    .array(z.enum(JOURNAL_KINDS as [JournalKind, ...JournalKind[]]))
-    .optional(),
+  kinds: z.array(z.enum(TIMELINE_KINDS)).optional(),
   chats: z.array(z.string()).optional(),
 });
 export type TimelineQuery = z.infer<typeof TimelineQuerySchema>;
@@ -2958,7 +2996,7 @@ export function parseStreamEvent(raw: unknown): StreamEvent | null {
 }
 
 /* -------------------------------------------------------------------------- */
-/* Read model: wiki (GET /kazusa/wiki, /wiki/page, /wiki/lint, /memory/runs)  */
+/* Read model: wiki (GET /kazusa/wiki, /wiki/page, /wiki/lint)                */
 /* -------------------------------------------------------------------------- */
 
 export const WikiListItemSchema = z.object({
@@ -3113,21 +3151,3 @@ export const WikiLintResponseSchema = z.object({
   ),
 });
 export type WikiLintResponse = z.infer<typeof WikiLintResponseSchema>;
-
-/** Sleep passes, newest first, with each file before and after. */
-export const MemoryRunsResponseSchema = z.object({
-  runs: z.array(
-    z.object({
-      id: z.string(),
-      at: z.number(),
-      files: z.array(
-        z.object({
-          path: z.string(),
-          before: z.string().nullable(),
-          after: z.string().nullable(),
-        }),
-      ),
-    }),
-  ),
-});
-export type MemoryRunsResponse = z.infer<typeof MemoryRunsResponseSchema>;

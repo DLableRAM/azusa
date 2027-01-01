@@ -120,6 +120,7 @@ interface ContextEngineDeps {
   readonly memory?: (
     request: RetrievalRequest,
     options?: {
+      readonly turn?: boolean;
       readonly maxTokens?: number;
       readonly rosterLimit?: number;
       readonly exclude?: readonly string[];
@@ -355,7 +356,7 @@ function createContextEngine(
       consoleTurn ? undefined : tasks.lookup(self),
       consoleTurn ? [] : (presence?.(self, now) ?? []),
       // A chat with a person is the console's: in the world it is only
-      // remembered (recall, nights), never one to answer.
+      // remembered (recall), never one to answer.
       consoleTurn
         ? []
         : Promise.resolve(
@@ -442,6 +443,7 @@ function createContextEngine(
         now,
       }),
       {
+        turn: true,
         maxTokens: chosen.onYourMindTokens,
         rosterLimit: chosen.peopleLimit,
         // Who is in front of them is in With you already.
